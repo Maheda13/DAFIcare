@@ -96,7 +96,13 @@
     aiStatusBadge: document.getElementById('aiStatusBadge'),
     aiApiKeyInput: document.getElementById('aiApiKeyInput'),
     aiModelInput: document.getElementById('aiModelInput'),
-    btnSaveAiConfig: document.getElementById('btnSaveAiConfig')
+    btnSaveAiConfig: document.getElementById('btnSaveAiConfig'),
+    viewerPinPanel: document.getElementById('viewerPinPanel'),
+    viewerPinBadge: document.getElementById('viewerPinBadge'),
+    viewerPinEnabled: document.getElementById('viewerPinEnabled'),
+    viewerPinInput: document.getElementById('viewerPinInput'),
+    btnSaveViewerPin: document.getElementById('btnSaveViewerPin'),
+    btnCopyViewerLink: document.getElementById('btnCopyViewerLink')
   };
 
   function init() {
@@ -197,6 +203,12 @@
     els.btnRunAiSummary.addEventListener('click', runAiSummary);
     els.btnCopyAiSummary.addEventListener('click', copyAiSummary);
     els.btnSaveAiConfig.addEventListener('click', handleSaveAiConfig);
+    els.btnSaveViewerPin.addEventListener('click', handleSaveViewerPin);
+    els.btnCopyViewerLink.addEventListener('click', function () {
+      const link = window.location.href.replace(/admin\.html.*$/, 'ringkasan.html');
+      if (navigator.clipboard) navigator.clipboard.writeText(link);
+      showGlobalAlert('Link Ringkasan Pimpinan disalin: ' + link, 'success');
+    });
     window.addEventListener('daficare-theme-changed', function () {
       if (state.user) renderCharts();
     });
@@ -259,10 +271,12 @@
     els.userBadge.textContent = (state.user.nama || state.user.username) + ' (' + state.user.role + ')';
     els.usersPanel.classList.toggle('hidden', state.user.role !== 'Admin');
     els.aiConfigPanel.classList.toggle('hidden', state.user.role !== 'Admin');
+    els.viewerPinPanel.classList.toggle('hidden', state.user.role !== 'Admin');
     loadDashboardData();
     loadAiStatus();
     if (state.user.role === 'Admin') {
       loadUsersList();
+      loadViewerPinConfig();
     }
   }
 
@@ -1168,6 +1182,36 @@
     } finally {
       els.btnSaveAiConfig.disabled = false;
       els.btnSaveAiConfig.textContent = 'Simpan AI';
+    }
+  }
+
+  async function loadViewerPinConfig() {
+    try {
+      const cfg = await API.call('getViewerPinConfig', {});
+      els.viewerPinEnabled.value = cfg.enabled ? 'true' : 'false';
+      els.viewerPinBadge.className = cfg.enabled ? 'badge badge-selesai' : 'badge badge-darurat';
+      els.viewerPinBadge.textContent = cfg.enabled ? 'Akses PIN Aktif' : 'Akses PIN Nonaktif';
+    } catch (e) {
+      // ignore if older GAS
+    }
+  }
+
+  async function handleSaveViewerPin() {
+    const enabled = els.viewerPinEnabled.value === 'true';
+    const pin = els.viewerPinInput.value.trim();
+    els.btnSaveViewerPin.disabled = true;
+    els.btnSaveViewerPin.textContent = 'Menyimpan...';
+    try {
+      const cfg = await API.call('saveViewerPinConfig', { enabled: enabled, pin: pin });
+      els.viewerPinInput.value = '';
+      els.viewerPinBadge.className = cfg.enabled ? 'badge badge-selesai' : 'badge badge-darurat';
+      els.viewerPinBadge.textContent = cfg.enabled ? 'Akses PIN Aktif' : 'Akses PIN Nonaktif';
+      showGlobalAlert('Pengaturan PIN Ringkasan Pimpinan berhasil disimpan.', 'success');
+    } catch (err) {
+      showGlobalAlert(err.message, 'danger');
+    } finally {
+      els.btnSaveViewerPin.disabled = false;
+      els.btnSaveViewerPin.textContent = 'Simpan PIN';
     }
   }
 

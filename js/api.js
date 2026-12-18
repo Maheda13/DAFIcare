@@ -49,7 +49,7 @@
       action: action,
       payload: payload || {}
     };
-    const token = getToken();
+    const token = opts.token !== undefined ? opts.token : getToken();
     if (token && !opts.noAuth) {
       body.token = token;
     }
@@ -77,7 +77,7 @@
       const errObj = (json && json.error) || {};
       const err = new Error(errObj.message || 'Terjadi kesalahan pada server.');
       err.code = errObj.code || 'API_ERROR';
-      if (err.code === 'UNAUTHORIZED') {
+      if (err.code === 'UNAUTHORIZED' && opts.token === undefined) {
         clearSession();
       }
       throw err;
