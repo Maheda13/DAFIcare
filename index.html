@@ -106,8 +106,8 @@
       <!-- STEP 1: LOKASI -->
       <div class="step-pane" data-step="1">
         <div class="step-header-row">
-          <div class="step-eyebrow"><span class="dot"></span> Pertanyaan 1 dari 9</div>
-          <span class="step-percent">11%</span>
+          <div class="step-eyebrow"><span class="dot"></span> Pertanyaan 1 dari 8</div>
+          <span class="step-percent">13%</span>
         </div>
         <h2 class="step-title">Di lokasi pesantren mana ananda belajar?</h2>
         <p class="step-desc">Pilih lokasi kampus SMP DAFI tempat putra/putri Anda menempuh pendidikan.</p>
@@ -119,15 +119,15 @@
         </div>
       </div>
 
-      <!-- STEP 2: UNIT PUTRA / PUTRI -->
+      <!-- STEP 2: PROGRAM -->
       <div class="step-pane" data-step="2">
         <div class="step-header-row">
-          <div class="step-eyebrow"><span class="dot"></span> Pertanyaan 2 dari 9</div>
-          <span class="step-percent">22%</span>
+          <div class="step-eyebrow"><span class="dot"></span> Pertanyaan 2 dari 8</div>
+          <span class="step-percent">25%</span>
         </div>
-        <h2 class="step-title">Unit asrama / kelas ananda?</h2>
-        <p class="step-desc">Membantu memetakan laporan ke koordinator unit Putra atau Putri dengan lebih cepat.</p>
-        <div class="choice-grid" id="unitChoices"></div>
+        <h2 class="step-title">Program pendidikan apa yang diikuti ananda?</h2>
+        <p class="step-desc">Informasi program membantu tim terkait menindaklanjuti masukan dengan tepat sasaran.</p>
+        <div class="choice-grid cols-1" id="programChoices"></div>
         <div class="inline-alert" id="errStep2"></div>
         <div class="step-nav">
           <button type="button" class="btn btn-ghost" data-prev>← Kembali</button>
@@ -135,15 +135,15 @@
         </div>
       </div>
 
-      <!-- STEP 3: PROGRAM -->
+      <!-- STEP 3: KELAS -->
       <div class="step-pane" data-step="3">
         <div class="step-header-row">
-          <div class="step-eyebrow"><span class="dot"></span> Pertanyaan 3 dari 9</div>
-          <span class="step-percent">33%</span>
+          <div class="step-eyebrow"><span class="dot"></span> Pertanyaan 3 dari 8</div>
+          <span class="step-percent">38%</span>
         </div>
-        <h2 class="step-title">Program pendidikan apa yang diikuti ananda?</h2>
-        <p class="step-desc">Informasi program membantu tim terkait menindaklanjuti masukan dengan tepat sasaran.</p>
-        <div class="choice-grid cols-1" id="programChoices"></div>
+        <h2 class="step-title">Saat ini ananda duduk di kelas berapa?</h2>
+        <p class="step-desc">Pilih jenjang kelas santri saat ini.</p>
+        <div class="choice-grid cols-3" id="kelasChoices"></div>
         <div class="inline-alert" id="errStep3"></div>
         <div class="step-nav">
           <button type="button" class="btn btn-ghost" data-prev>← Kembali</button>
@@ -151,15 +151,16 @@
         </div>
       </div>
 
-      <!-- STEP 4: KELAS -->
+      <!-- STEP 4: KATEGORI / CONTENT -->
       <div class="step-pane" data-step="4">
         <div class="step-header-row">
-          <div class="step-eyebrow"><span class="dot"></span> Pertanyaan 4 dari 9</div>
-          <span class="step-percent">44%</span>
+          <div class="step-eyebrow"><span class="dot"></span> Pertanyaan 4 dari 8</div>
+          <span class="step-percent">50%</span>
         </div>
-        <h2 class="step-title">Saat ini ananda duduk di kelas berapa?</h2>
-        <p class="step-desc">Pilih jenjang kelas santri saat ini.</p>
-        <div class="choice-grid cols-3" id="kelasChoices"></div>
+        <h2 class="step-title">Bidang layanan apa yang ingin Anda sampaikan?</h2>
+        <p class="step-desc">Pilih kategori yang paling sesuai agar laporan diteruskan ke penanggung jawab bidang
+          tersebut.</p>
+        <div class="choice-grid" id="kategoriChoices"></div>
         <div class="inline-alert" id="errStep4"></div>
         <div class="step-nav">
           <button type="button" class="btn btn-ghost" data-prev>← Kembali</button>
@@ -167,28 +168,11 @@
         </div>
       </div>
 
-      <!-- STEP 5: KATEGORI / CONTENT -->
+      <!-- STEP 5: KRITIK / SARAN & TINGKAT URGENSI -->
       <div class="step-pane" data-step="5">
         <div class="step-header-row">
-          <div class="step-eyebrow"><span class="dot"></span> Pertanyaan 5 dari 9</div>
-          <span class="step-percent">56%</span>
-        </div>
-        <h2 class="step-title">Bidang layanan apa yang ingin Anda sampaikan?</h2>
-        <p class="step-desc">Pilih kategori yang paling sesuai agar laporan diteruskan ke penanggung jawab bidang
-          tersebut.</p>
-        <div class="choice-grid" id="kategoriChoices"></div>
-        <div class="inline-alert" id="errStep5"></div>
-        <div class="step-nav">
-          <button type="button" class="btn btn-ghost" data-prev>← Kembali</button>
-          <button type="button" class="btn btn-primary" data-next>Lanjut →</button>
-        </div>
-      </div>
-
-      <!-- STEP 6: KRITIK / SARAN & TINGKAT URGENSI -->
-      <div class="step-pane" data-step="6">
-        <div class="step-header-row">
-          <div class="step-eyebrow"><span class="dot"></span> Pertanyaan 6 dari 9</div>
-          <span class="step-percent">67%</span>
+          <div class="step-eyebrow"><span class="dot"></span> Pertanyaan 5 dari 8</div>
+          <span class="step-percent">63%</span>
         </div>
         <h2 class="step-title" id="kritikHeading">Tuliskan kritik, saran, atau keluhan Anda</h2>
         <p class="step-desc" id="kritikSub">Jelaskan kondisi, kejadian, atau usulan perbaikan secara spesifik agar mudah
@@ -220,18 +204,18 @@
           </div>
         </div>
 
-        <div class="inline-alert" id="errStep6"></div>
+        <div class="inline-alert" id="errStep5"></div>
         <div class="step-nav">
           <button type="button" class="btn btn-ghost" data-prev>← Kembali</button>
           <button type="button" class="btn btn-primary" data-next>Lanjut →</button>
         </div>
       </div>
 
-      <!-- STEP 7: RATING & FOTO -->
-      <div class="step-pane" data-step="7">
+      <!-- STEP 6: RATING & FOTO -->
+      <div class="step-pane" data-step="6">
         <div class="step-header-row">
-          <div class="step-eyebrow"><span class="dot"></span> Pertanyaan 7 dari 9</div>
-          <span class="step-percent">78%</span>
+          <div class="step-eyebrow"><span class="dot"></span> Pertanyaan 6 dari 8</div>
+          <span class="step-percent">75%</span>
         </div>
         <h2 class="step-title">Bagaimana penilaian Anda terhadap layanan bidang ini?</h2>
         <p class="step-desc">Berikan rating bintang 1–5 (otomatis terhitung dalam persentase kepuasan pada rekap
@@ -264,18 +248,18 @@
           </div>
         </div>
 
-        <div class="inline-alert" id="errStep7"></div>
+        <div class="inline-alert" id="errStep6"></div>
         <div class="step-nav">
           <button type="button" class="btn btn-ghost" data-prev>← Kembali</button>
           <button type="button" class="btn btn-primary" data-next>Lanjut →</button>
         </div>
       </div>
 
-      <!-- STEP 8: KEPUASAN KESELURUHAN / NPS -->
-      <div class="step-pane" data-step="8">
+      <!-- STEP 7: KEPUASAN KESELURUHAN / NPS -->
+      <div class="step-pane" data-step="7">
         <div class="step-header-row">
-          <div class="step-eyebrow"><span class="dot"></span> Pertanyaan 8 dari 9</div>
-          <span class="step-percent">89%</span>
+          <div class="step-eyebrow"><span class="dot"></span> Pertanyaan 7 dari 8</div>
+          <span class="step-percent">88%</span>
         </div>
         <h2 class="step-title">Seberapa besar kemungkinan Anda merekomendasikan SMP DAFI?</h2>
         <p class="step-desc">Penilaian ini mengukur kepercayaan dan kepuasan keseluruhan Bapak/Ibu terhadap SMP DAFI kepada keluarga atau kerabat.</p>
@@ -291,17 +275,17 @@
           </div>
         </div>
 
-        <div class="inline-alert" id="errStep8"></div>
+        <div class="inline-alert" id="errStep7"></div>
         <div class="step-nav">
           <button type="button" class="btn btn-ghost" data-prev>← Kembali</button>
           <button type="button" class="btn btn-primary" data-next>Lanjut →</button>
         </div>
       </div>
 
-      <!-- STEP 9: IDENTITAS, TINDAK LANJUT WA & RINGKASAN -->
-      <div class="step-pane" data-step="9">
+      <!-- STEP 8: IDENTITAS, TINDAK LANJUT WA & RINGKASAN -->
+      <div class="step-pane" data-step="8">
         <div class="step-header-row">
-          <div class="step-eyebrow"><span class="dot"></span> Langkah Terakhir (9 dari 9)</div>
+          <div class="step-eyebrow"><span class="dot"></span> Langkah Terakhir (8 dari 8)</div>
           <span class="step-percent">100%</span>
         </div>
         <h2 class="step-title">Identitas &amp; Tindak Lanjut (Opsional)</h2>
@@ -345,7 +329,7 @@
           <div class="summary-kritik" id="summaryKritik"></div>
         </div>
 
-        <div class="inline-alert" id="errStep9"></div>
+        <div class="inline-alert" id="errStep8"></div>
         <div class="step-nav">
           <button type="button" class="btn btn-ghost" data-prev>← Kembali</button>
           <button type="button" class="btn btn-primary" id="btnSubmit">
@@ -354,8 +338,8 @@
         </div>
       </div>
 
-      <!-- STEP 10: SUCCESS -->
-      <div class="step-pane" data-step="10">
+      <!-- STEP 9: SUCCESS -->
+      <div class="step-pane" data-step="9">
         <div class="success-box">
           <div class="success-check">✓</div>
           <h2 class="step-title">Jazakumullahu Khairan! Masukan Tercatat</h2>
