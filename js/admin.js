@@ -87,7 +87,16 @@
     modalWaBtn: document.getElementById('modalWaBtn'),
     btnSaveTicket: document.getElementById('btnSaveTicket'),
     btnCloseModal: document.getElementById('btnCloseModal'),
-    btnCancelModal: document.getElementById('btnCancelModal')
+    btnCancelModal: document.getElementById('btnCancelModal'),
+    aiMetaLine: document.getElementById('aiMetaLine'),
+    aiSummaryBody: document.getElementById('aiSummaryBody'),
+    btnRunAiSummary: document.getElementById('btnRunAiSummary'),
+    btnCopyAiSummary: document.getElementById('btnCopyAiSummary'),
+    aiConfigPanel: document.getElementById('aiConfigPanel'),
+    aiStatusBadge: document.getElementById('aiStatusBadge'),
+    aiApiKeyInput: document.getElementById('aiApiKeyInput'),
+    aiModelInput: document.getElementById('aiModelInput'),
+    btnSaveAiConfig: document.getElementById('btnSaveAiConfig')
   };
 
   function init() {
@@ -185,6 +194,9 @@
     });
     els.btnChangePass.addEventListener('click', handleChangePassword);
     els.btnSaveUser.addEventListener('click', handleSaveUser);
+    els.btnRunAiSummary.addEventListener('click', runAiSummary);
+    els.btnCopyAiSummary.addEventListener('click', copyAiSummary);
+    els.btnSaveAiConfig.addEventListener('click', handleSaveAiConfig);
     window.addEventListener('daficare-theme-changed', function () {
       if (state.user) renderCharts();
     });
@@ -246,7 +258,9 @@
     els.appView.classList.remove('hidden');
     els.userBadge.textContent = (state.user.nama || state.user.username) + ' (' + state.user.role + ')';
     els.usersPanel.classList.toggle('hidden', state.user.role !== 'Admin');
+    els.aiConfigPanel.classList.toggle('hidden', state.user.role !== 'Admin');
     loadDashboardData();
+    loadAiStatus();
     if (state.user.role === 'Admin') {
       loadUsersList();
     }
@@ -1108,6 +1122,193 @@
       loadUsersList();
     } catch (err) {
       showGlobalAlert(err.message, 'danger');
+    }
+  }
+
+  // =========================================================================
+  // AI Summary & Topic Clustering (Gemini API via GAS)
+  // =========================================================================
+
+  async function loadAiStatus() {
+    try {
+      const info = await API.call('getAiStatus', {});
+      if (info.configured) {
+        els.aiStatusBadge.className = 'badge badge-selesai';
+        els.aiStatusBadge.textContent = 'Terhubung (' + info.maskedKey + ')';
+      } else {
+        els.aiStatusBadge.className = 'badge badge-diproses';
+        els.aiStatusBadge.textContent = 'API Key Belum Diatur';
+      }
+      if (info.model && els.aiModelInput) {
+        els.aiModelInput.value = info.model;
+      }
+      if (info.lastSummary) {
+        renderAiSummary(info.lastSummary);
+      }
+    } catch (e) {
+      // ignore if GAS not updated yet
+    }
+  }
+
+  async function handleSaveAiConfig() {
+    const apiKey = els.aiApiKeyInput.value.trim();
+    const model = els.aiModelInput.value;
+    els.btnSaveAiConfig.disabled = true;
+    els.btnSaveAiConfig.textContent = 'Menyimpan...';
+    try {
+      const info = await API.call('saveAiConfig', { apiKey: apiKey, model: model });
+      els.aiApiKeyInput.value = '';
+      if (info.configured) {
+        els.aiStatusBadge.className = 'badge badge-selesai';
+        els.aiStatusBadge.textContent = 'Terhubung (' + info.maskedKey + ')';
+      }
+      showGlobalAlert('Konfigurasi AI Gemini berhasil disimpan di GAS.', 'success');
+    } catch (err) {
+      showGlobalAlert(err.message, 'danger');
+    } finally {
+      els.btnSaveAiConfig.disabled = false;
+      els.btnSaveAiConfig.textContent = 'Simpan AI';
+    }
+  }
+
+  function buildActiveFilterLabel() {
+    const parts = [];
+    if (els.fLokasi.value) parts.push('Lokasi: ' + els.fLokasi.value);
+    if (els.fProgram.value) parts.push('Program: ' + els.fProgram.value);
+    if (els.fKelas.value) parts.push('Kelas: ' + els.fKelas.value);
+    if (els.fKategori.value) parts.push('Kategori: ' + els.fKategori.value);
+    if (els.fStatus.value) parts.push('Status: ' + els.fStatus.value);
+    if (els.fUrgensi.value) parts.push('Urgensi: ' + els.fUrgensi.value);
+    return parts.length ? parts.join(' • ') : 'Semua data';
+  }
+
+  async function runAiSummary() {
+    if (!state.filtered.length) {
+      showGlobalAlert('Tidak ada data pada filter saat ini untuk dirangkum.', 'warn');
+      return;
+    }
+
+    els.btnRunAiSummary.disabled = true;
+    els.btnRunAiSummary.textContent = '⏳ Menganalisis AI...';
+    els.aiSummaryBody.innerHTML =
+      '<div style="font-size:13.5px; color:var(--text-muted); padding:8px 0;">Sedang merangkum ' +
+      Math.min(250, state.filtered.length) + ' masukan wali santri menggunakan Gemini AI...</div>';
+
+    try {
+      const ids = state.filtered.map(function (r) { return r.id; });
+      const res = await API.call('summarizeFeedback', {
+        ids: ids,
+        filterLabel: buildActiveFilterLabel()
+      });
+      renderAiSummary(res);
+      showGlobalAlert('Rangkuman & kluster topik AI berhasil dibuat.', 'success');
+    } catch (err) {
+      els.aiSummaryBody.innerHTML =
+        '<div class="alert alert-danger" style="margin-bottom:0;">' + escapeHtml(err.message) + '</div>';
+      if (err.code === 'AI_NOT_CONFIGURED' && state.user && state.user.role === 'Admin') {
+        showGlobalAlert('API Key Gemini belum diatur. Silakan isi di tab "Kelola & Import".', 'warn');
+      }
+    } finally {
+      els.btnRunAiSummary.disabled = false;
+      els.btnRunAiSummary.textContent = '✨ Rangkum dengan AI';
+    }
+  }
+
+  function sentimentBadgeHtml(sentimen) {
+    const s = String(sentimen || '').toLowerCase();
+    if (s.indexOf('apresiasi') !== -1) return '<span class="badge badge-selesai">' + escapeHtml(sentimen) + '</span>';
+    if (s.indexOf('keluhan') !== -1) return '<span class="badge badge-darurat">' + escapeHtml(sentimen) + '</span>';
+    if (s.indexOf('saran') !== -1) return '<span class="badge badge-diproses">' + escapeHtml(sentimen) + '</span>';
+    return '<span class="badge badge-cat">' + escapeHtml(sentimen || 'Campuran') + '</span>';
+  }
+
+  function renderAiSummary(result) {
+    state.lastAiResult = result;
+    const sum = result.summary || {};
+    const clusters = Array.isArray(sum.klusterTopik) ? sum.klusterTopik : [];
+    const positives = Array.isArray(sum.sorotanPositif) ? sum.sorotanPositif : [];
+    const priorities = Array.isArray(sum.prioritasTindakLanjut) ? sum.prioritasTindakLanjut : [];
+
+    els.aiMetaLine.textContent =
+      'Dianalisis: ' + (result.analyzedCount || 0) + ' masukan (' + (result.filterLabel || 'Semua data') +
+      ') • Model: ' + (result.model || '-') + ' • ' + formatDateId(result.generatedAt);
+    els.btnCopyAiSummary.classList.remove('hidden');
+
+    let html =
+      '<div class="ai-exec-box"><strong>Ringkasan Eksekutif:</strong><br/>' +
+      escapeHtml(sum.ringkasanEksekutif || '-') + '</div>';
+
+    if (clusters.length) {
+      html += '<div class="ai-clusters-grid">';
+      clusters.forEach(function (c) {
+        const ids = Array.isArray(c.contohId) ? c.contohId : [];
+        const chipsHtml = ids.map(function (id) {
+          const clean = String(id).replace(/^#/, '').trim();
+          return '<button type="button" class="ai-id-chip" data-ticket-id="' + escapeHtml(clean) + '">#' + escapeHtml(clean) + '</button>';
+        }).join('');
+
+        html +=
+          '<div class="ai-cluster-card">' +
+            '<div class="ai-cluster-head">' +
+              '<span class="ai-cluster-title">' + escapeHtml(c.topik || 'Topik') + ' (' + (c.jumlah || 0) + ')</span>' +
+              sentimentBadgeHtml(c.sentimen) +
+            '</div>' +
+            '<div style="font-size:13.5px; color:var(--text-muted); line-height:1.5;">' + escapeHtml(c.ringkasan || '') + '</div>' +
+            (c.rekomendasiAksi ? '<div class="ai-cluster-action"><strong>Rekomendasi:</strong> ' + escapeHtml(c.rekomendasiAksi) + '</div>' : '') +
+            (chipsHtml ? '<div class="ai-id-chips">' + chipsHtml + '</div>' : '') +
+          '</div>';
+      });
+      html += '</div>';
+    }
+
+    html += '<div class="ai-highlights-grid">';
+    html += '<div class="ai-list-card"><h4>🌟 Sorotan Apresiasi Wali Santri</h4><ul>' +
+      (positives.length ? positives.map(function (p) { return '<li>' + escapeHtml(p) + '</li>'; }).join('') : '<li>-</li>') +
+      '</ul></div>';
+    html += '<div class="ai-list-card"><h4>🎯 Prioritas Tindak Lanjut</h4><ul>' +
+      (priorities.length ? priorities.map(function (p) { return '<li>' + escapeHtml(p) + '</li>'; }).join('') : '<li>-</li>') +
+      '</ul></div>';
+    html += '</div>';
+
+    els.aiSummaryBody.innerHTML = html;
+
+    els.aiSummaryBody.querySelectorAll('[data-ticket-id]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        const tid = btn.dataset.ticketId;
+        const found = state.responses.find(function (r) { return r.id === tid; });
+        if (found) openTicketModal(found);
+        else showGlobalAlert('Tiket #' + tid + ' tidak ditemukan di daftar saat ini.', 'warn');
+      });
+    });
+  }
+
+  function copyAiSummary() {
+    if (!state.lastAiResult) return;
+    const r = state.lastAiResult;
+    const s = r.summary || {};
+    const lines = [
+      '*RANGKUMAN MASUKAN WALI SANTRI — DAFIcare*',
+      'Filter: ' + (r.filterLabel || 'Semua data') + ' (' + (r.analyzedCount || 0) + ' data)',
+      'Waktu: ' + formatDateId(r.generatedAt),
+      '',
+      '*Ringkasan Eksekutif:*',
+      s.ringkasanEksekutif || '-',
+      '',
+      '*Kluster Topik Utama:*'
+    ];
+    (s.klusterTopik || []).forEach(function (c, i) {
+      lines.push((i + 1) + '. ' + c.topik + ' (' + (c.jumlah || 0) + ' | ' + (c.sentimen || '-') + ')');
+      lines.push('   - Temuan: ' + (c.ringkasan || '-'));
+      if (c.rekomendasiAksi) lines.push('   - Aksi: ' + c.rekomendasiAksi);
+    });
+    if ((s.prioritasTindakLanjut || []).length) {
+      lines.push('', '*Prioritas Tindak Lanjut:*');
+      s.prioritasTindakLanjut.forEach(function (p) { lines.push('- ' + p); });
+    }
+
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(lines.join('\n'));
+      showGlobalAlert('Laporan rangkuman AI disalin ke clipboard.', 'success');
     }
   }
 
