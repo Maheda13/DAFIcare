@@ -29,6 +29,8 @@
     btnLogout: document.getElementById('btnLogout'),
     globalAlert: document.getElementById('globalAlert'),
     filterPanel: document.getElementById('filterPanel'),
+    filterBody: document.getElementById('filterBody'),
+    btnToggleFilters: document.getElementById('btnToggleFilters'),
     filterSummaryBadge: document.getElementById('filterSummaryBadge'),
     fSearch: document.getElementById('fSearch'),
     fLokasi: document.getElementById('fLokasi'),
@@ -146,6 +148,13 @@
     });
 
     els.btnResetFilters.addEventListener('click', resetFilters);
+    els.btnToggleFilters.addEventListener('click', function () {
+      const open = els.filterBody.classList.contains('hidden');
+      setFilterOpen(open);
+    });
+    if (localStorage.getItem('daficare_filter_open') === '1') {
+      setFilterOpen(true);
+    }
     els.btnExportExcel.addEventListener('click', exportToExcel);
 
     els.pageSizeSelect.addEventListener('change', function () {
@@ -402,6 +411,14 @@
     els.fSource.value = '';
     state.page = 1;
     applyFilters();
+  }
+
+  function setFilterOpen(isOpen) {
+    els.filterBody.classList.toggle('hidden', !isOpen);
+    els.filterPanel.classList.toggle('filter-collapsed', !isOpen);
+    els.btnToggleFilters.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+    els.btnToggleFilters.textContent = isOpen ? '▲ Sembunyikan Filter' : '🔍 Tampilkan Filter ▾';
+    try { localStorage.setItem('daficare_filter_open', isOpen ? '1' : '0'); } catch (e) {}
   }
 
   function renderKpis() {
