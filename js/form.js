@@ -20,8 +20,7 @@
 
   const PROGRAM_META = {
     'Bilingual': { icon: '🌐', desc: 'Program Penguatan Bahasa Arab & Inggris' },
-    'Tahfidz': { icon: '📖', desc: 'Program Akselerasi Hafalan Al-Qur\'an' },
-    'Umum (Khusus Kelas IX)': { icon: '🎯', desc: 'Program Reguler / Persiapan Kelulusan Kelas IX' }
+    'Tahfidz': { icon: '📖', desc: 'Program Akselerasi Hafalan Al-Qur\'an' }
   };
 
   const RATING_LABELS = {
@@ -36,7 +35,7 @@
     step: 0,
     config: {
       lokasiOptions: ['Anggaswangi', 'Sarirogo'],
-      programOptions: ['Bilingual', 'Tahfidz', 'Umum (Khusus Kelas IX)'],
+      programOptions: ['Bilingual', 'Tahfidz'],
       kelasOptions: ['VII', 'VIII', 'IX'],
       kategoriOptions: [
         'Asrama (umum)',
