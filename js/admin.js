@@ -36,7 +36,6 @@
     fKelas: document.getElementById('fKelas'),
     fKategori: document.getElementById('fKategori'),
     fStatus: document.getElementById('fStatus'),
-    fUnit: document.getElementById('fUnit'),
     fUrgensi: document.getElementById('fUrgensi'),
     fFollowup: document.getElementById('fFollowup'),
     fRating: document.getElementById('fRating'),
@@ -118,7 +117,7 @@
 
     [
       els.fSearch, els.fLokasi, els.fProgram, els.fKelas,
-      els.fKategori, els.fStatus, els.fUnit, els.fUrgensi, els.fFollowup,
+      els.fKategori, els.fStatus, els.fUrgensi, els.fFollowup,
       els.fRating, els.fDateFrom, els.fDateTo, els.fSource
     ].forEach(function (ctrl) {
       ctrl.addEventListener('input', function () {
@@ -312,7 +311,6 @@
     const kelas = els.fKelas.value;
     const kategori = els.fKategori.value;
     const status = els.fStatus.value;
-    const unit = els.fUnit.value;
     const urgensi = els.fUrgensi.value;
     const followup = els.fFollowup.value;
     const rating = els.fRating.value;
@@ -326,7 +324,6 @@
       if (kelas && r.kelas !== kelas) return false;
       if (kategori && r.content !== kategori) return false;
       if (status && r.status !== status) return false;
-      if (unit && r.unit !== unit) return false;
       if (urgensi && r.urgensi !== urgensi) return false;
       if (followup === 'Ya' && r.perluDihubungi !== 'Ya') return false;
       if (followup === 'Tidak' && r.perluDihubungi === 'Ya') return false;
@@ -348,7 +345,7 @@
 
       if (q) {
         const haystack = [
-          r.id, r.nama, r.kritik, r.catatanAdmin, r.content, r.lokasi, r.program, r.kelas, r.unit, r.urgensi, r.noWhatsapp
+          r.id, r.nama, r.kritik, r.catatanAdmin, r.content, r.lokasi, r.program, r.kelas, r.urgensi, r.noWhatsapp
         ].join(' ').toLowerCase();
         if (haystack.indexOf(q) === -1) return false;
       }
@@ -369,7 +366,6 @@
     els.fKelas.value = '';
     els.fKategori.value = '';
     els.fStatus.value = '';
-    els.fUnit.value = '';
     els.fUrgensi.value = '';
     els.fFollowup.value = '';
     els.fRating.value = '';
@@ -603,40 +599,33 @@
       }
     });
 
-    // 5. Unit (Putra/Putri) & Tingkat Urgensi
-    const unitLabels = ['Putra (Banin)', 'Putri (Banat)', 'Belum Tercatat'];
+    // 5. Distribusi Tingkat Urgensi
     const urgLevels = [
       { key: 'Darurat', label: 'Mendesak / Darurat', color: '#DC2626' },
       { key: 'Segera', label: 'Segera', color: '#D97706' },
       { key: 'Biasa', label: 'Biasa', color: '#059669' },
-      { key: '', label: 'Data Lama', color: '#94A3B8' }
+      { key: '', label: 'Data Lama (AppSheet)', color: '#94A3B8' }
     ];
-    upsertChart('chartUrgensiUnit', {
+    upsertChart('chartUrgensi', {
       type: 'bar',
       data: {
-        labels: unitLabels,
-        datasets: urgLevels.map(function (u) {
-          return {
-            label: u.label,
-            data: unitLabels.map(function (ul) {
-              return rows.filter(function (r) {
-                const uVal = r.unit || 'Belum Tercatat';
-                const urgVal = r.urgensi || '';
-                return uVal === ul && urgVal === u.key;
-              }).length;
-            }),
-            backgroundColor: u.color,
-            borderRadius: 5
-          };
-        })
+        labels: urgLevels.map(function (u) { return u.label; }),
+        datasets: [{
+          label: 'Jumlah Masukan',
+          data: urgLevels.map(function (u) {
+            return rows.filter(function (r) { return (r.urgensi || '') === u.key; }).length;
+          }),
+          backgroundColor: urgLevels.map(function (u) { return u.color; }),
+          borderRadius: 6
+        }]
       },
       options: {
         responsive: true,
         maintainAspectRatio: false,
-        plugins: { legend: { labels: { color: tickColor } } },
+        plugins: { legend: { display: false } },
         scales: {
-          x: { stacked: true, ticks: { color: tickColor }, grid: { display: false } },
-          y: { stacked: true, beginAtZero: true, ticks: { precision: 0, color: tickColor }, grid: { color: gridColor } }
+          x: { ticks: { color: tickColor }, grid: { display: false } },
+          y: { beginAtZero: true, ticks: { precision: 0, color: tickColor }, grid: { color: gridColor } }
         }
       }
     });
@@ -724,7 +713,7 @@
             urgencyBadgeHtml(r.urgensi) +
             '<span class="badge badge-cat">' + escapeHtml(r.content) + '</span>' +
             (r.perluDihubungi === 'Ya' ? '<span class="badge badge-wa">📞 Minta WA</span>' : '') +
-            '<span class="priority-context">' + escapeHtml(r.lokasi) + (r.unit ? ' • ' + escapeHtml(r.unit) : '') + ' • ' + escapeHtml(r.program) + ' • Kelas ' + escapeHtml(r.kelas) + '</span>' +
+            '<span class="priority-context">' + escapeHtml(r.lokasi) + ' • ' + escapeHtml(r.program) + ' • Kelas ' + escapeHtml(r.kelas) + '</span>' +
             '<span class="stars-inline" style="font-size:12.5px;">★ ' + r.ratingBintang + ' (' + r.ratingPersen + '%)</span>' +
           '</div>' +
           '<div class="priority-text">' + escapeHtml(truncate(r.kritik, 200)) + '</div>' +
@@ -767,7 +756,7 @@
           '</td>' +
           '<td>' +
             '<strong style="display:block;">' + escapeHtml(r.nama || 'Anonim') + '</strong>' +
-            '<span style="font-size:12px; color:var(--text-subtle);">' + escapeHtml(r.lokasi) + (r.unit ? ' (' + escapeHtml(r.unit.replace(/ \(.*\)/, '')) + ')' : '') + ' • ' + escapeHtml(r.program) + ' • Kls ' + escapeHtml(r.kelas) + '</span>' +
+            '<span style="font-size:12px; color:var(--text-subtle);">' + escapeHtml(r.lokasi) + ' • ' + escapeHtml(r.program) + ' • Kls ' + escapeHtml(r.kelas) + '</span>' +
           '</td>' +
           '<td>' +
             '<span class="badge badge-cat">' + escapeHtml(r.content) + '</span>' +
@@ -839,7 +828,7 @@
       '<div><span>Tanggal</span><strong>' + formatDateId(ticket.dateTime) + '</strong></div>' +
       '<div><span>Pengirim</span><strong>' + escapeHtml(ticket.nama || 'Anonim') + '</strong></div>' +
       '<div><span>Rating &amp; NPS</span><strong>★ ' + ticket.ratingBintang + ' (' + ticket.ratingPersen + '%)' + npsText + '</strong></div>' +
-      '<div><span>Lokasi &amp; Unit</span><strong>' + escapeHtml(ticket.lokasi) + (ticket.unit ? ' • ' + escapeHtml(ticket.unit) : '') + '</strong></div>' +
+      '<div><span>Lokasi</span><strong>' + escapeHtml(ticket.lokasi) + '</strong></div>' +
       '<div><span>Program &amp; Kelas</span><strong>' + escapeHtml(ticket.program) + ' • ' + escapeHtml(ticket.kelas) + '</strong></div>' +
       '<div><span>Urgensi &amp; WA</span><strong>' + escapeHtml(ticket.urgensi || '-') + ' • ' + escapeHtml(waText) + '</strong></div>';
 
@@ -1036,7 +1025,6 @@
         Kelas: r.kelas,
         Program: r.program,
         Lokasi: r.lokasi,
-        Unit: r.unit,
         Kategori: r.content,
         Urgensi: r.urgensi,
         Kritik_Saran: r.kritik,

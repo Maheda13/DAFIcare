@@ -1,7 +1,7 @@
 (function () {
   'use strict';
 
-  const TOTAL_QUESTIONS = 9;
+  const TOTAL_QUESTIONS = 8;
 
   const KATEGORI_META = {
     'Asrama (umum)': { icon: '🏠', desc: 'Pengasuhan, kamar, makan & keseharian asrama' },
@@ -16,11 +16,6 @@
   const LOKASI_META = {
     'Anggaswangi': { icon: '🕌', desc: 'Kampus Anggaswangi, Sukodono' },
     'Sarirogo': { icon: '🏫', desc: 'Kampus Sarirogo, Sidoarjo' }
-  };
-
-  const UNIT_META = {
-    'Putra (Banin)': { icon: '👦', desc: 'Unit Asrama & Kelas Santri Putra' },
-    'Putri (Banat)': { icon: '👧', desc: 'Unit Asrama & Kelas Santri Putri' }
   };
 
   const PROGRAM_META = {
@@ -41,7 +36,6 @@
     step: 0,
     config: {
       lokasiOptions: ['Anggaswangi', 'Sarirogo'],
-      unitOptions: ['Putra (Banin)', 'Putri (Banat)'],
       programOptions: ['Bilingual', 'Tahfidz', 'Umum (Khusus Kelas IX)'],
       kelasOptions: ['VII', 'VIII', 'IX'],
       kategoriOptions: [
@@ -57,7 +51,6 @@
     },
     form: {
       lokasi: '',
-      unit: '',
       program: '',
       kelas: '',
       content: '',
@@ -81,7 +74,6 @@
     progressFill: document.getElementById('progressFill'),
     btnStart: document.getElementById('btnStart'),
     lokasiChoices: document.getElementById('lokasiChoices'),
-    unitChoices: document.getElementById('unitChoices'),
     programChoices: document.getElementById('programChoices'),
     kelasChoices: document.getElementById('kelasChoices'),
     kategoriChoices: document.getElementById('kategoriChoices'),
@@ -148,7 +140,6 @@
 
   function renderAllChoices() {
     renderChoiceGroup(els.lokasiChoices, state.config.lokasiOptions, 'lokasi', LOKASI_META, true);
-    renderChoiceGroup(els.unitChoices, state.config.unitOptions, 'unit', UNIT_META, true);
     renderChoiceGroup(els.programChoices, state.config.programOptions, 'program', PROGRAM_META, true);
     renderChoiceGroup(
       els.kelasChoices,
@@ -224,7 +215,7 @@
         highlightStars(i, false);
         els.ratingCaption.textContent = RATING_LABELS[i];
         els.ratingCaption.classList.remove('empty');
-        hideStepError(7);
+        hideStepError(6);
       });
       els.starsRow.appendChild(btn);
     }
@@ -261,7 +252,7 @@
           : (n >= 7 ? (n + '/10 — Cukup Puas') : (n + '/10 — Perlu Banyak Perbaikan'));
         els.npsCaption.textContent = label;
         els.npsCaption.classList.remove('empty');
-        hideStepError(8);
+        hideStepError(7);
       });
 
       els.npsScale.appendChild(btn);
@@ -291,7 +282,7 @@
       state.form.kritik = els.kritikInput.value;
       els.charCount.textContent = els.kritikInput.value.length + ' / 2000';
       if (state.form.kritik.trim().length >= 5) {
-        hideStepError(6);
+        hideStepError(5);
       }
     });
 
@@ -327,14 +318,14 @@
           state.form.noWhatsapp = '';
           els.waInput.value = '';
         }
-        hideStepError(9);
+        hideStepError(8);
         renderSummary();
       });
     });
 
     els.waInput.addEventListener('input', function () {
       state.form.noWhatsapp = els.waInput.value;
-      hideStepError(9);
+      hideStepError(8);
       renderSummary();
     });
 
@@ -381,9 +372,9 @@
     document.addEventListener('keydown', function (e) {
       const tag = (e.target && e.target.tagName) || '';
       if (tag === 'TEXTAREA' || tag === 'INPUT') {
-        if (e.key === 'Enter' && (e.ctrlKey || e.metaKey) && state.step === 6) {
+        if (e.key === 'Enter' && (e.ctrlKey || e.metaKey) && state.step === 5) {
           e.preventDefault();
-          if (validateStep(6)) goToStep(7);
+          if (validateStep(5)) goToStep(6);
         }
         return;
       }
@@ -392,14 +383,14 @@
         if (state.step === 0) {
           e.preventDefault();
           goToStep(1);
-        } else if (state.step >= 1 && state.step <= 8) {
+        } else if (state.step >= 1 && state.step <= 7) {
           e.preventDefault();
           if (validateStep(state.step)) goToStep(state.step + 1);
         }
         return;
       }
 
-      if (state.step >= 1 && state.step <= 5 && /^[1-7]$/.test(e.key)) {
+      if (state.step >= 1 && state.step <= 4 && /^[1-7]$/.test(e.key)) {
         const idx = Number(e.key) - 1;
         const pane = document.querySelector('.step-pane[data-step="' + state.step + '"]');
         const cards = pane ? pane.querySelectorAll('.choice-card') : [];
@@ -410,15 +401,15 @@
 
   function handleImageFile(file) {
     if (!file.type || !file.type.startsWith('image/')) {
-      showStepError(7, 'File harus berupa gambar (JPG, PNG, atau WebP).');
+      showStepError(6, 'File harus berupa gambar (JPG, PNG, atau WebP).');
       return;
     }
     if (file.size > 15 * 1024 * 1024) {
-      showStepError(7, 'Ukuran file terlalu besar (maksimal 15 MB sebelum kompresi).');
+      showStepError(6, 'Ukuran file terlalu besar (maksimal 15 MB sebelum kompresi).');
       return;
     }
 
-    hideStepError(7);
+    hideStepError(6);
     compressImage(file, 1280, 0.78)
       .then(function (result) {
         state.form.imageBase64 = result.dataUrl;
@@ -432,7 +423,7 @@
         els.uploadPreview.classList.add('show');
       })
       .catch(function () {
-        showStepError(7, 'Gagal memproses foto. Silakan pilih foto lain.');
+        showStepError(6, 'Gagal memproses foto. Silakan pilih foto lain.');
       });
   }
 
@@ -505,18 +496,17 @@
       els.progressFill.style.width = '100%';
     }
 
-    if (stepNum === 6) {
+    if (stepNum === 5) {
       if (state.form.content) {
         els.kritikHeading.textContent = 'Masukan untuk bidang ' + state.form.content;
         els.kritikSub.textContent =
           'Sampaikan kritik, saran, atau apresiasi terkait ' + state.form.content +
-          (state.form.lokasi ? ' di kampus ' + state.form.lokasi : '') +
-          (state.form.unit ? ' (' + state.form.unit + ')' : '') + '.';
+          (state.form.lokasi ? ' di kampus ' + state.form.lokasi : '') + '.';
       }
       setTimeout(function () { els.kritikInput.focus(); }, 180);
     }
 
-    if (stepNum === 9) {
+    if (stepNum === 8) {
       renderSummary();
     }
 
@@ -529,43 +519,39 @@
       showStepError(1, 'Silakan pilih lokasi pesantren terlebih dahulu.');
       return false;
     }
-    if (stepNum === 2 && !state.form.unit) {
-      showStepError(2, 'Silakan pilih unit santri Putra atau Putri.');
+    if (stepNum === 2 && !state.form.program) {
+      showStepError(2, 'Silakan pilih program pendidikan ananda.');
       return false;
     }
-    if (stepNum === 3 && !state.form.program) {
-      showStepError(3, 'Silakan pilih program pendidikan ananda.');
+    if (stepNum === 3 && !state.form.kelas) {
+      showStepError(3, 'Silakan pilih jenjang kelas ananda.');
       return false;
     }
-    if (stepNum === 4 && !state.form.kelas) {
-      showStepError(4, 'Silakan pilih jenjang kelas ananda.');
+    if (stepNum === 4 && !state.form.content) {
+      showStepError(4, 'Silakan pilih bidang layanan yang ingin disampaikan.');
       return false;
     }
-    if (stepNum === 5 && !state.form.content) {
-      showStepError(5, 'Silakan pilih bidang layanan yang ingin disampaikan.');
-      return false;
-    }
-    if (stepNum === 6) {
+    if (stepNum === 5) {
       const text = els.kritikInput.value.trim();
       state.form.kritik = text;
       if (text.length < 5) {
-        showStepError(6, 'Mohon tulis masukan atau keluhan minimal 5 karakter.');
+        showStepError(5, 'Mohon tulis masukan atau keluhan minimal 5 karakter.');
         els.kritikInput.focus();
         return false;
       }
     }
-    if (stepNum === 7 && (!state.form.ratingBintang || state.form.ratingBintang < 1)) {
-      showStepError(7, 'Silakan pilih rating bintang 1 sampai 5 terlebih dahulu.');
+    if (stepNum === 6 && (!state.form.ratingBintang || state.form.ratingBintang < 1)) {
+      showStepError(6, 'Silakan pilih rating bintang 1 sampai 5 terlebih dahulu.');
       return false;
     }
-    if (stepNum === 8 && (state.form.npsScore === null || state.form.npsScore < 0)) {
-      showStepError(8, 'Silakan pilih angka 0 sampai 10 untuk rekomendasi SMP DAFI.');
+    if (stepNum === 7 && (state.form.npsScore === null || state.form.npsScore < 0)) {
+      showStepError(7, 'Silakan pilih angka 0 sampai 10 untuk rekomendasi SMP DAFI.');
       return false;
     }
-    if (stepNum === 9 && state.form.perluDihubungi === 'Ya') {
+    if (stepNum === 8 && state.form.perluDihubungi === 'Ya') {
       const digits = els.waInput.value.replace(/\D+/g, '');
       if (digits.length < 9) {
-        showStepError(9, 'Mohon isi nomor WhatsApp yang valid (minimal 9 digit).');
+        showStepError(8, 'Mohon isi nomor WhatsApp yang valid (minimal 9 digit).');
         els.waInput.focus();
         return false;
       }
@@ -599,7 +585,7 @@
       : 'Tidak perlu';
 
     els.summaryGrid.innerHTML =
-      '<div class="summary-item"><span>Lokasi &amp; Unit</span><strong>' + escapeHtml(state.form.lokasi) + ' • ' + escapeHtml(state.form.unit) + '</strong></div>' +
+      '<div class="summary-item"><span>Lokasi</span><strong>' + escapeHtml(state.form.lokasi) + '</strong></div>' +
       '<div class="summary-item"><span>Program &amp; Kelas</span><strong>' + escapeHtml(state.form.program) + ' • Kelas ' + escapeHtml(state.form.kelas) + '</strong></div>' +
       '<div class="summary-item"><span>Kategori &amp; Urgensi</span><strong>' + escapeHtml(state.form.content) + ' (' + escapeHtml(state.form.urgensi) + ')</strong></div>' +
       '<div class="summary-item"><span>Penilaian &amp; NPS</span><strong>' + starsText + ' (' + pct + '%) • NPS ' + state.form.npsScore + '/10</strong></div>' +
@@ -613,7 +599,7 @@
 
   async function submitForm() {
     if (state.submitting) return;
-    if (!validateStep(9)) return;
+    if (!validateStep(8)) return;
 
     state.submitting = true;
     els.btnSubmit.disabled = true;
@@ -622,7 +608,6 @@
     try {
       const payload = {
         lokasi: state.form.lokasi,
-        unit: state.form.unit,
         program: state.form.program,
         kelas: state.form.kelas,
         content: state.form.content,
@@ -644,9 +629,9 @@
       els.receiptMeta.textContent =
         'Tercatat pada ' + dt + ' • Rating: ' + res.ratingBintang + '/5 (' + res.ratingPersen + '%) • NPS: ' + res.npsScore + '/10';
 
-      goToStep(10);
+      goToStep(9);
     } catch (err) {
-      showStepError(9, err.message || 'Gagal mengirim masukan. Silakan coba lagi.');
+      showStepError(8, err.message || 'Gagal mengirim masukan. Silakan coba lagi.');
     } finally {
       state.submitting = false;
       els.btnSubmit.disabled = false;
@@ -657,7 +642,6 @@
   function resetForm() {
     state.form = {
       lokasi: '',
-      unit: '',
       program: '',
       kelas: '',
       content: '',
