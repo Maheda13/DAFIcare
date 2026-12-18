@@ -976,12 +976,67 @@ html.dark .icon-moon { display: none; }
 @keyframes spin { to { transform: rotate(360deg); } }
 
 @media (max-width: 640px) {
-  .survey-card { padding: 24px 20px 22px; border-radius: 20px; }
-  .choice-grid, .choice-grid.cols-3, .urgency-row, .followup-grid { grid-template-columns: 1fr; }
-  .nps-scale { grid-template-columns: repeat(6, minmax(0, 1fr)); }
-  .summary-grid { grid-template-columns: 1fr; }
-  .star-btn svg { width: 36px; height: 36px; }
+  .topbar-inner { padding: 10px 14px; gap: 8px; }
+  .brand { gap: 9px; }
+  .brand-logo-wrap { width: 36px; height: 36px; border-radius: 10px; }
+  .brand-text strong { font-size: 16px; }
   .brand-text > span { display: none; }
-  .nav-pill-link { padding: 6px 10px; font-size: 12px; }
+  .nav-pill-group { padding: 3px; border-radius: 11px; }
+  .nav-pill-link { padding: 5px 10px; font-size: 12px; border-radius: 8px; }
+  .theme-toggle-btn { width: 34px; height: 34px; border-radius: 10px; }
+
+  .stage { padding: 14px 12px 24px; gap: 12px; }
+  .survey-card { padding: 20px 16px 18px; border-radius: 18px; }
+  .step-header-row { margin-bottom: 10px; }
+  .step-title { font-size: 20px; margin-bottom: 6px; }
+  .step-desc { font-size: 13.5px; line-height: 1.55; margin-bottom: 18px; }
+
+  .welcome-header { gap: 12px; margin-bottom: 14px; }
+  .welcome-logo-box { width: 52px; height: 52px; border-radius: 14px; padding: 6px; }
+  #btnStart { width: 100%; }
+
+  .choice-grid { grid-template-columns: 1fr; gap: 9px; }
+  .choice-card { padding: 12px 13px; gap: 10px; border-radius: 14px; }
+  .choice-icon { width: 34px; height: 34px; font-size: 16px; border-radius: 10px; }
+  .choice-title { font-size: 14.5px; }
+  .choice-sub { font-size: 12px; }
+  .choice-key { display: none; }
+
+  /* Keep 3-col grade selector (VII / VIII / IX) compact on 1 row */
+  .choice-grid.cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  .choice-grid.cols-3 .choice-card { flex-direction: column; align-items: center; text-align: center; padding: 12px 6px; gap: 6px; }
+  .choice-grid.cols-3 .choice-sub { display: none; }
+
+  /* Keep 2-col follow-up cards & 3-col urgency pills compact */
+  .followup-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .followup-grid .choice-card { padding: 11px 10px; gap: 8px; }
+  .followup-grid .choice-icon { width: 30px; height: 30px; font-size: 14px; }
+  .followup-grid .choice-title { font-size: 13px; }
+  .followup-grid .choice-sub { font-size: 11px; }
+
+  .urgency-row { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; }
+  .urgency-pill { padding: 9px 6px; font-size: 12px; }
+  .urgency-pill span { font-size: 10px; line-height: 1.25; }
+
+  .textarea-control { min-height: 125px; padding: 12px; font-size: 14px; }
+  .rating-box { padding: 16px 12px; margin-bottom: 14px; }
+  .star-btn svg { width: 34px; height: 34px; }
+  .stars-row { gap: 6px; }
+
+  .nps-box { padding: 14px 12px; }
+  .nps-scale { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 5px; }
+  .nps-btn { height: 38px; font-size: 14px; }
+
+  .summary-box { padding: 14px; }
+  .summary-grid { grid-template-columns: 1fr; gap: 9px; }
+
+  .step-nav { margin-top: 18px; padding-top: 14px; gap: 10px; }
+  .btn { padding: 11px 16px; font-size: 14px; border-radius: 12px; }
+  .floating-progress { padding: 6px 8px; }
+  .progress-track { height: 7px; }
   .justify-line, .justify-last { display: inline; text-align: justify; text-align-last: left; }
+}
+
+@media (max-width: 380px) {
+  .urgency-row, .followup-grid { grid-template-columns: 1fr; }
 }
