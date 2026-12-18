@@ -1,0 +1,425 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <script>
+    (function () {
+      try {
+        if (localStorage.getItem('daficare_theme') === 'dark') {
+          document.documentElement.classList.add('dark');
+        }
+      } catch (e) {}
+    })();
+  </script>
+  <title>DAFIcare Admin — Dashboard &amp; Database Wali Santri</title>
+  <link rel="icon" type="image/png" href="assets/logo-dafi.png" />
+  <link rel="apple-touch-icon" href="assets/logo-dafi.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@400;500;600;700&family=Quicksand:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/admin.css" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+</head>
+<body>
+  <div class="ambient-blob-1"></div>
+  <div class="ambient-blob-2"></div>
+
+  <!-- LOGIN VIEW -->
+  <section id="loginView" class="login-wrap">
+    <div class="login-card">
+      <div class="login-brand">
+        <div class="login-brand-left">
+          <div class="brand-logo-wrap">
+            <img src="assets/logo-dafi.png" alt="Logo DAFI" />
+          </div>
+          <div>
+            <h1 style="margin:0; font-size:21px; font-weight:800;">DAFI<span style="color:var(--primary);">care</span> Admin</h1>
+            <div style="font-size:12.5px; color:var(--text-subtle);">Dashboard Pengolahan Data Wali Santri</div>
+          </div>
+        </div>
+        <button type="button" class="theme-toggle-btn" data-theme-toggle title="Beralih Mode Gelap/Terang" aria-label="Toggle Theme">
+          <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"></path></svg>
+          <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2"></path><path d="M12 20v2"></path><path d="m4.93 4.93 1.41 1.41"></path><path d="m17.66 17.66 1.41 1.41"></path><path d="M2 12h2"></path><path d="M20 12h2"></path><path d="m6.34 17.66-1.41 1.41"></path><path d="m19.07 4.93-1.41 1.41"></path></svg>
+        </button>
+      </div>
+
+      <div id="loginAlert" class="alert hidden"></div>
+
+      <form id="loginForm">
+        <div class="form-field">
+          <label for="loginUsername">Username</label>
+          <input id="loginUsername" class="input" type="text" autocomplete="username" placeholder="Masukkan username" required />
+        </div>
+        <div class="form-field">
+          <label for="loginPassword">Password</label>
+          <input id="loginPassword" class="input" type="password" autocomplete="current-password" placeholder="Masukkan password" required />
+        </div>
+        <button type="submit" class="btn btn-primary" style="width:100%; height:44px;" id="btnLogin">
+          Masuk ke Dashboard
+        </button>
+      </form>
+
+      <div class="login-footer">
+        <a href="index.html">← Kembali ke Form Aspirasi Wali Santri</a>
+      </div>
+    </div>
+  </section>
+
+  <!-- MAIN ADMIN APP -->
+  <div id="appView" class="hidden">
+    <header class="navbar">
+      <div class="navbar-inner">
+        <div class="nav-left">
+          <div style="display:flex; align-items:center; gap:11px;">
+            <div class="brand-logo-wrap" style="width:38px; height:38px; border-radius:11px;">
+              <img src="assets/logo-dafi.png" alt="Logo DAFI" />
+            </div>
+            <div>
+              <strong style="display:block; font-family:'Quicksand',sans-serif; font-size:16px; font-weight:800;">DAFI<span style="color:var(--primary);">care</span></strong>
+              <span style="display:block; font-size:11px; color:var(--text-subtle);">Dashboard &amp; Database</span>
+            </div>
+          </div>
+
+          <nav class="nav-tabs" aria-label="Menu Dashboard">
+            <button type="button" class="nav-tab active" data-tab="overview">Ringkasan</button>
+            <button type="button" class="nav-tab" data-tab="database">Database</button>
+            <button type="button" class="nav-tab" data-tab="tools">Kelola &amp; Import</button>
+          </nav>
+        </div>
+
+        <div class="nav-right">
+          <span class="user-pill" id="userBadge">-</span>
+          <button type="button" class="btn btn-secondary btn-sm" id="btnRefresh">↻ Muat Ulang</button>
+          <a class="btn btn-secondary btn-sm" href="index.html" target="_blank">Form ↗</a>
+          <button type="button" class="theme-toggle-btn" data-theme-toggle title="Beralih Mode Gelap/Terang" aria-label="Toggle Theme">
+            <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"></path></svg>
+            <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2"></path><path d="M12 20v2"></path><path d="m4.93 4.93 1.41 1.41"></path><path d="m17.66 17.66 1.41 1.41"></path><path d="M2 12h2"></path><path d="M20 12h2"></path><path d="m6.34 17.66-1.41 1.41"></path><path d="m19.07 4.93-1.41 1.41"></path></svg>
+          </button>
+          <button type="button" class="btn btn-danger btn-sm" id="btnLogout">Keluar</button>
+        </div>
+      </div>
+    </header>
+
+    <main class="container">
+      <div id="globalAlert" class="alert hidden"></div>
+
+      <!-- GLOBAL FILTERS -->
+      <section class="panel" id="filterPanel">
+        <div class="panel-header">
+          <h2 class="panel-title">Filter Data Pengolahan</h2>
+          <div class="filter-actions">
+            <span id="filterSummaryBadge" class="filter-count-pill">0 data</span>
+            <button type="button" class="btn btn-secondary btn-sm" id="btnResetFilters">Reset Filter</button>
+            <button type="button" class="btn btn-primary btn-sm" id="btnExportExcel">⬇ Export Excel (.xlsx)</button>
+          </div>
+        </div>
+        <div class="filters-grid">
+          <input type="search" id="fSearch" class="input" placeholder="Cari ID, nama, isi kritik, atau catatan..." />
+          <select id="fLokasi" class="select"><option value="">Semua Lokasi</option></select>
+          <select id="fProgram" class="select"><option value="">Semua Program</option></select>
+          <select id="fKelas" class="select"><option value="">Semua Kelas</option></select>
+          <select id="fKategori" class="select"><option value="">Semua Kategori</option></select>
+          <select id="fStatus" class="select">
+            <option value="">Semua Status</option>
+            <option value="Baru">Baru</option>
+            <option value="Diproses">Diproses</option>
+            <option value="Selesai">Selesai</option>
+          </select>
+        </div>
+        <div class="filters-row2">
+          <select id="fUnit" class="select">
+            <option value="">Semua Unit (Putra/Putri)</option>
+            <option value="Putra (Banin)">Putra (Banin)</option>
+            <option value="Putri (Banat)">Putri (Banat)</option>
+          </select>
+          <select id="fUrgensi" class="select">
+            <option value="">Semua Urgensi</option>
+            <option value="Darurat">Mendesak / Darurat</option>
+            <option value="Segera">Segera</option>
+            <option value="Biasa">Biasa</option>
+          </select>
+          <select id="fFollowup" class="select">
+            <option value="">Semua Tindak Lanjut WA</option>
+            <option value="Ya">Perlu Dihubungi (Ada WA)</option>
+            <option value="Tidak">Tidak Perlu Dihubungi</option>
+          </select>
+          <select id="fRating" class="select">
+            <option value="">Semua Rating</option>
+            <option value="5">5 Bintang (90-100%)</option>
+            <option value="4">4 Bintang (70-89%)</option>
+            <option value="3">3 Bintang (50-69%)</option>
+            <option value="low">Rendah (&lt; 3 Bintang / &lt; 50%)</option>
+          </select>
+        </div>
+        <div class="filters-row3">
+          <div class="filter-inline">
+            <span>Tanggal:</span>
+            <input type="date" id="fDateFrom" class="input" />
+            <span>s.d.</span>
+            <input type="date" id="fDateTo" class="input" />
+          </div>
+          <div class="filter-inline">
+            <span>Sumber:</span>
+            <select id="fSource" class="select">
+              <option value="">Semua Sumber</option>
+              <option value="WebForm">WebForm Baru</option>
+              <option value="AppSheet">AppSheet Lama</option>
+              <option value="ExcelImport">Import Excel</option>
+            </select>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 1: OVERVIEW & CHARTS -->
+      <section id="tab-overview">
+        <div class="kpi-grid">
+          <div class="kpi-card">
+            <div class="kpi-label">Total Masukan</div>
+            <div class="kpi-value" id="kpiTotal">0</div>
+            <div class="kpi-sub" id="kpiTotalSub">-</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">Rata-rata Kepuasan</div>
+            <div class="kpi-value" id="kpiRating">0.0 ★</div>
+            <div class="kpi-sub" id="kpiRatingSub">0% tingkat kepuasan</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">Perlu Tindak Lanjut</div>
+            <div class="kpi-value" id="kpiPending" style="color:var(--amber);">0</div>
+            <div class="kpi-sub" id="kpiPendingSub">Status Baru &amp; Diproses</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">Selesai Ditangani</div>
+            <div class="kpi-value" id="kpiDone" style="color:var(--green);">0</div>
+            <div class="kpi-sub" id="kpiDoneSub">0% tingkat penyelesaian</div>
+          </div>
+        </div>
+
+        <div class="charts-grid">
+          <div class="chart-card">
+            <h3>Distribusi Kategori Masukan &amp; Rata-rata Kepuasan</h3>
+            <div class="chart-wrap"><canvas id="chartKategori"></canvas></div>
+          </div>
+          <div class="chart-card">
+            <h3>Tren Masukan &amp; Skor Kepuasan Bulanan</h3>
+            <div class="chart-wrap"><canvas id="chartTrend"></canvas></div>
+          </div>
+          <div class="chart-card">
+            <h3>Perbandingan Lokasi &amp; Program Pendidikan</h3>
+            <div class="chart-wrap"><canvas id="chartLokasiProgram"></canvas></div>
+          </div>
+          <div class="chart-card">
+            <h3>Sebaran Penilaian (Rating) &amp; Status Penanganan</h3>
+            <div class="chart-wrap"><canvas id="chartRating"></canvas></div>
+          </div>
+          <div class="chart-card">
+            <h3>Unit Santri (Putra/Putri) &amp; Tingkat Urgensi</h3>
+            <div class="chart-wrap"><canvas id="chartUrgensiUnit"></canvas></div>
+          </div>
+          <div class="chart-card">
+            <h3>Skor Rekomendasi Keseluruhan (NPS 0–10)</h3>
+            <div class="chart-wrap"><canvas id="chartNps"></canvas></div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-header">
+            <h3 class="panel-title">Masukan Prioritas (Rating Terendah / Belum Selesai)</h3>
+            <button type="button" class="btn btn-secondary btn-sm" id="btnJumpDb">Lihat Semua di Database →</button>
+          </div>
+          <div id="priorityList"></div>
+        </div>
+      </section>
+
+      <!-- TAB 2: DATABASE EXPLORER -->
+      <section id="tab-database" class="hidden">
+        <div class="panel">
+          <div class="panel-header">
+            <h2 class="panel-title">Database Masukan &amp; Keluhan Wali Santri</h2>
+            <div class="filter-inline">
+              <span>Tampilkan:</span>
+              <select id="pageSizeSelect" class="select" style="width:auto;">
+                <option value="20">20 baris</option>
+                <option value="50">50 baris</option>
+                <option value="100">100 baris</option>
+                <option value="9999">Semua</option>
+              </select>
+            </div>
+          </div>
+
+          <div id="bulkBar" class="bulk-bar hidden">
+            <strong id="bulkCountLabel">0 tiket dipilih</strong>
+            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+              <button type="button" class="btn btn-secondary btn-sm" data-bulk-status="Baru">Tandai Baru</button>
+              <button type="button" class="btn btn-secondary btn-sm" data-bulk-status="Diproses">Tandai Diproses</button>
+              <button type="button" class="btn btn-primary btn-sm" data-bulk-status="Selesai">Tandai Selesai</button>
+            </div>
+          </div>
+
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th style="width:40px;"><input type="checkbox" id="checkAllRows" /></th>
+                  <th style="min-width:120px;">Tanggal &amp; ID</th>
+                  <th style="min-width:170px;">Santri / Lokasi</th>
+                  <th style="min-width:130px;">Kategori</th>
+                  <th>Kritik / Saran</th>
+                  <th style="min-width:84px;">Rating</th>
+                  <th style="min-width:105px;">Status</th>
+                  <th style="min-width:80px;">Aksi</th>
+                </tr>
+              </thead>
+              <tbody id="tableBody"></tbody>
+            </table>
+          </div>
+
+          <div class="pagination">
+            <div id="pageInfo">Menampilkan 0 - 0 dari 0 data</div>
+            <div style="display:flex; gap:8px;">
+              <button type="button" class="btn btn-secondary btn-sm" id="btnPrevPage">← Sebelumnya</button>
+              <button type="button" class="btn btn-secondary btn-sm" id="btnNextPage">Berikutnya →</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 3: IMPORT / EXPORT & PENGATURAN -->
+      <section id="tab-tools" class="hidden">
+        <div class="settings-grid">
+          <div class="panel">
+            <h3 class="panel-title" style="margin-bottom:8px;">Import Data Lama AppSheet (.xlsx)</h3>
+            <p style="font-size:13.5px; color:var(--text-muted); line-height:1.55; margin-top:0;">
+              Unggah file <code>Keluhan Wali Santri.xlsx</code> (sheet <code>Form Data 1</code>) untuk memigrasikan data lama ke Google Sheets. Sistem otomatis menormalisasi label (<code>Billingual → Bilingual</code>, <code>VIII (SMP) → VIII</code>, konversi rating ke bintang &amp; persen) dan melewati ID yang sudah ada.
+            </p>
+            <div class="form-field">
+              <input type="file" id="importExcelInput" accept=".xlsx,.xls" class="input" style="height:auto; padding:8px;" />
+            </div>
+            <div id="importPreviewBox" class="alert alert-warn hidden"></div>
+            <button type="button" class="btn btn-primary" id="btnRunImport" disabled>Mulai Import ke Google Sheets</button>
+          </div>
+
+          <div class="panel">
+            <div class="panel-header" style="margin-bottom:12px;">
+              <h3 class="panel-title">Akses Form &amp; Keamanan Akun</h3>
+              <button type="button" class="btn btn-secondary btn-sm" id="btnCopyPublicLink">Salin Link Form Publik</button>
+            </div>
+            <div class="form-field">
+              <label for="oldPassInput">Password Lama</label>
+              <input type="password" id="oldPassInput" class="input" placeholder="Masukkan password saat ini" />
+            </div>
+            <div class="form-field">
+              <label for="newPassInput">Password Baru (min. 6 karakter)</label>
+              <input type="password" id="newPassInput" class="input" placeholder="Masukkan password baru" />
+            </div>
+            <button type="button" class="btn btn-primary" id="btnChangePass">Perbarui Password</button>
+          </div>
+
+          <div class="panel panel-full" id="usersPanel">
+            <div class="panel-header">
+              <h3 class="panel-title">Manajemen Akun Pengelola (Admin / Staff)</h3>
+            </div>
+            <div class="user-form-grid">
+              <div>
+                <label for="uUsername">Username</label>
+                <input id="uUsername" class="input" placeholder="ustadz_asrama" />
+              </div>
+              <div>
+                <label for="uNama">Nama Lengkap</label>
+                <input id="uNama" class="input" placeholder="Koordinator Asrama" />
+              </div>
+              <div>
+                <label for="uRole">Role</label>
+                <select id="uRole" class="select">
+                  <option value="Staff">Staff (Lihat &amp; Tindak Lanjut)</option>
+                  <option value="Admin">Admin (Akses Penuh)</option>
+                </select>
+              </div>
+              <div>
+                <label for="uPassword">Password</label>
+                <input id="uPassword" type="password" class="input" placeholder="Min. 6 karakter" />
+              </div>
+              <button type="button" class="btn btn-primary" style="height:40px;" id="btnSaveUser">Simpan User</button>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Username</th>
+                    <th>Nama</th>
+                    <th>Role</th>
+                    <th>Status</th>
+                    <th style="width:100px;">Aksi</th>
+                  </tr>
+                </thead>
+                <tbody id="usersTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- MODAL DETAIL TIKET -->
+  <div id="ticketModal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <div class="modal-head">
+        <div>
+          <span style="font-size:12px; font-weight:700; color:var(--text-subtle);">DETAIL TIKET</span>
+          <h3 id="modalTitle" style="margin:2px 0 0; font-size:18px;">#--------</h3>
+        </div>
+        <button type="button" class="btn btn-secondary btn-sm" id="btnCloseModal">✕ Tutup</button>
+      </div>
+
+      <div class="detail-meta" id="modalMeta"></div>
+
+      <div style="font-size:12.5px; font-weight:700; color:var(--text-subtle); margin-bottom:6px;">ISI KRITIK / MASUKAN</div>
+      <div class="detail-kritik" id="modalKritik"></div>
+
+      <div id="modalImageBox" class="detail-image-box hidden"></div>
+
+      <div class="form-field">
+        <label for="modalStatus">Status Tindak Lanjut</label>
+        <select id="modalStatus" class="select">
+          <option value="Baru">Baru</option>
+          <option value="Diproses">Diproses</option>
+          <option value="Selesai">Selesai</option>
+        </select>
+      </div>
+      <div class="form-field">
+        <label for="modalCatatan">Catatan Tindak Lanjut Admin / Penanggung Jawab</label>
+        <textarea id="modalCatatan" class="textarea" placeholder="Catat tindakan yang sudah diambil atau hasil koordinasi..."></textarea>
+      </div>
+
+      <div style="display:flex; justify-content:space-between; gap:10px; margin-top:18px; flex-wrap:wrap;">
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button type="button" class="btn btn-danger hidden" id="btnDeleteTicket">Hapus Tiket</button>
+          <a href="#" target="_blank" rel="noopener" class="btn btn-wa hidden" id="modalWaBtn">💬 Hubungi via WhatsApp</a>
+        </div>
+        <div style="display:flex; gap:8px; margin-left:auto;">
+          <button type="button" class="btn btn-secondary" id="btnCancelModal">Batal</button>
+          <button type="button" class="btn btn-primary" id="btnSaveTicket">Simpan Perubahan</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      document.querySelectorAll('[data-theme-toggle]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          var isDark = document.documentElement.classList.toggle('dark');
+          try { localStorage.setItem('daficare_theme', isDark ? 'dark' : 'light'); } catch (e) {}
+          window.dispatchEvent(new Event('daficare-theme-changed'));
+        });
+      });
+    })();
+  </script>
+  <script src="js/config.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/admin.js"></script>
+</body>
+</html>

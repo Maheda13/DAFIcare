@@ -1,0 +1,406 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <script>
+    (function () {
+      try {
+        if (localStorage.getItem('daficare_theme') === 'dark') {
+          document.documentElement.classList.add('dark');
+        }
+      } catch (e) { }
+    })();
+  </script>
+  <title>DAFIcare — Layanan Aspirasi &amp; Evaluasi Wali Santri</title>
+  <link rel="icon" type="image/png" href="assets/logo-dafi.png" />
+  <link rel="apple-touch-icon" href="assets/logo-dafi.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@400;500;600;700&family=Quicksand:wght@600;700;800&display=swap"
+    rel="stylesheet" />
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+
+<body>
+  <div class="ambient-blob-1"></div>
+  <div class="ambient-blob-2"></div>
+  <div class="ambient-blob-3"></div>
+
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="index.html">
+        <div class="brand-logo-wrap">
+          <img src="assets/logo-dafi.png" alt="Logo DAFI" />
+        </div>
+        <div class="brand-text">
+          <strong id="brandTitle">DAFI<span class="accent">care</span></strong>
+          <span id="brandSchool">SMP DAFI - DAFI Pesantren Alquran Science</span>
+        </div>
+      </a>
+
+      <div class="topbar-actions">
+        <div class="nav-pill-group">
+          <a class="nav-pill-link active" href="index.html">Form</a>
+          <a class="nav-pill-link" href="admin.html">Dashboard</a>
+        </div>
+
+        <button type="button" class="theme-toggle-btn" id="btnThemeToggle" title="Beralih Mode Gelap/Terang"
+          aria-label="Toggle Theme">
+          <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+            stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"></path>
+          </svg>
+          <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+            stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="4"></circle>
+            <path d="M12 2v2"></path>
+            <path d="M12 20v2"></path>
+            <path d="m4.93 4.93 1.41 1.41"></path>
+            <path d="m17.66 17.66 1.41 1.41"></path>
+            <path d="M2 12h2"></path>
+            <path d="M20 12h2"></path>
+            <path d="m6.34 17.66-1.41 1.41"></path>
+            <path d="m19.07 4.93-1.41 1.41"></path>
+          </svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="stage">
+    <section class="survey-card" aria-live="polite">
+      <!-- STEP 0: WELCOME -->
+      <div class="step-pane active" data-step="0">
+        <div class="welcome-hero">
+          <div class="welcome-header">
+            <div class="welcome-logo-box">
+              <img src="assets/logo-dafi.png" alt="Logo SMP DAFI" />
+            </div>
+            <div>
+              <div class="step-eyebrow" style="margin-bottom:6px;"><span class="dot"></span> Portal Resmi Wali Santri
+              </div>
+              <div style="font-size:13px; font-weight:600; color:var(--text-subtle);">SMP DAFI Pesantren Al Qur'an
+                Sidoarjo</div>
+            </div>
+          </div>
+
+          <h1 class="step-title">Suara Anda Membantu Pesantren <strong
+              style="font-weight: 800; color: var(--primary);">DAFI</strong><br />Tumbuh Lebih Baik</h1>
+          <p class="step-desc" style="text-align: justify;">
+            <span class="justify-line">Sampaikan aspirasi, masukan, kritik membangun, maupun apresiasi terkait </span>
+            <span class="justify-line">layanan pendidikan dan kepesantrenan di lingkungan SMP DAFI.</span>
+            <span class="justify-line">Setiap masukan yang anda berikan akan menjadi catatan dan evaluasi kami</span>
+            <span class="justify-line">untuk membangun lingkungan pendidikan di SMP DAFI menjadi jauh lebih baik.</span>
+          </p>
+          <div style="display: flex; justify-content: flex-end;">
+            <button type="button" class="btn btn-primary" id="btnStart">
+              Mulai Isi Masukan <span aria-hidden="true">→</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- STEP 1: LOKASI -->
+      <div class="step-pane" data-step="1">
+        <div class="step-header-row">
+          <div class="step-eyebrow"><span class="dot"></span> Pertanyaan 1 dari 9</div>
+          <span class="step-percent">11%</span>
+        </div>
+        <h2 class="step-title">Di lokasi pesantren mana ananda belajar?</h2>
+        <p class="step-desc">Pilih lokasi kampus SMP DAFI tempat putra/putri Anda menempuh pendidikan.</p>
+        <div class="choice-grid" id="lokasiChoices"></div>
+        <div class="inline-alert" id="errStep1"></div>
+        <div class="step-nav">
+          <button type="button" class="btn btn-ghost" data-prev>← Kembali</button>
+          <button type="button" class="btn btn-primary" data-next>Lanjut →</button>
+        </div>
+      </div>
+
+      <!-- STEP 2: UNIT PUTRA / PUTRI -->
+      <div class="step-pane" data-step="2">
+        <div class="step-header-row">
+          <div class="step-eyebrow"><span class="dot"></span> Pertanyaan 2 dari 9</div>
+          <span class="step-percent">22%</span>
+        </div>
+        <h2 class="step-title">Unit asrama / kelas ananda?</h2>
+        <p class="step-desc">Membantu memetakan laporan ke koordinator unit Putra atau Putri dengan lebih cepat.</p>
+        <div class="choice-grid" id="unitChoices"></div>
+        <div class="inline-alert" id="errStep2"></div>
+        <div class="step-nav">
+          <button type="button" class="btn btn-ghost" data-prev>← Kembali</button>
+          <button type="button" class="btn btn-primary" data-next>Lanjut →</button>
+        </div>
+      </div>
+
+      <!-- STEP 3: PROGRAM -->
+      <div class="step-pane" data-step="3">
+        <div class="step-header-row">
+          <div class="step-eyebrow"><span class="dot"></span> Pertanyaan 3 dari 9</div>
+          <span class="step-percent">33%</span>
+        </div>
+        <h2 class="step-title">Program pendidikan apa yang diikuti ananda?</h2>
+        <p class="step-desc">Informasi program membantu tim terkait menindaklanjuti masukan dengan tepat sasaran.</p>
+        <div class="choice-grid cols-1" id="programChoices"></div>
+        <div class="inline-alert" id="errStep3"></div>
+        <div class="step-nav">
+          <button type="button" class="btn btn-ghost" data-prev>← Kembali</button>
+          <button type="button" class="btn btn-primary" data-next>Lanjut →</button>
+        </div>
+      </div>
+
+      <!-- STEP 4: KELAS -->
+      <div class="step-pane" data-step="4">
+        <div class="step-header-row">
+          <div class="step-eyebrow"><span class="dot"></span> Pertanyaan 4 dari 9</div>
+          <span class="step-percent">44%</span>
+        </div>
+        <h2 class="step-title">Saat ini ananda duduk di kelas berapa?</h2>
+        <p class="step-desc">Pilih jenjang kelas santri saat ini.</p>
+        <div class="choice-grid cols-3" id="kelasChoices"></div>
+        <div class="inline-alert" id="errStep4"></div>
+        <div class="step-nav">
+          <button type="button" class="btn btn-ghost" data-prev>← Kembali</button>
+          <button type="button" class="btn btn-primary" data-next>Lanjut →</button>
+        </div>
+      </div>
+
+      <!-- STEP 5: KATEGORI / CONTENT -->
+      <div class="step-pane" data-step="5">
+        <div class="step-header-row">
+          <div class="step-eyebrow"><span class="dot"></span> Pertanyaan 5 dari 9</div>
+          <span class="step-percent">56%</span>
+        </div>
+        <h2 class="step-title">Bidang layanan apa yang ingin Anda sampaikan?</h2>
+        <p class="step-desc">Pilih kategori yang paling sesuai agar laporan diteruskan ke penanggung jawab bidang
+          tersebut.</p>
+        <div class="choice-grid" id="kategoriChoices"></div>
+        <div class="inline-alert" id="errStep5"></div>
+        <div class="step-nav">
+          <button type="button" class="btn btn-ghost" data-prev>← Kembali</button>
+          <button type="button" class="btn btn-primary" data-next>Lanjut →</button>
+        </div>
+      </div>
+
+      <!-- STEP 6: KRITIK / SARAN & TINGKAT URGENSI -->
+      <div class="step-pane" data-step="6">
+        <div class="step-header-row">
+          <div class="step-eyebrow"><span class="dot"></span> Pertanyaan 6 dari 9</div>
+          <span class="step-percent">67%</span>
+        </div>
+        <h2 class="step-title" id="kritikHeading">Tuliskan kritik, saran, atau keluhan Anda</h2>
+        <p class="step-desc" id="kritikSub">Jelaskan kondisi, kejadian, atau usulan perbaikan secara spesifik agar mudah
+          ditindaklanjuti.</p>
+        <div class="field-group">
+          <textarea id="kritikInput" class="textarea-control" maxlength="2000"
+            placeholder="Contoh: Mohon pengecekan AC atau sirkulasi udara di kelas/asrama, atau usulan kegiatan komunikasi wali santri..."></textarea>
+          <div class="char-hint">
+            <span>Minimal 5 karakter</span>
+            <span id="charCount">0 / 2000</span>
+          </div>
+        </div>
+
+        <div class="field-group" style="margin-bottom: 4px;">
+          <label class="field-label">Seberapa mendesak hal ini perlu ditangani?</label>
+          <div class="urgency-row" id="urgencyChoices">
+            <button type="button" class="urgency-pill selected" data-urgency="Biasa">
+              🟢 Biasa
+              <span>Saran / evaluasi rutin</span>
+            </button>
+            <button type="button" class="urgency-pill" data-urgency="Segera">
+              🟡 Segera
+              <span>Perlu perhatian pekan ini</span>
+            </button>
+            <button type="button" class="urgency-pill" data-urgency="Darurat">
+              🔴 Mendesak
+              <span>Fasilitas rusak / darurat</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="inline-alert" id="errStep6"></div>
+        <div class="step-nav">
+          <button type="button" class="btn btn-ghost" data-prev>← Kembali</button>
+          <button type="button" class="btn btn-primary" data-next>Lanjut →</button>
+        </div>
+      </div>
+
+      <!-- STEP 7: RATING & FOTO -->
+      <div class="step-pane" data-step="7">
+        <div class="step-header-row">
+          <div class="step-eyebrow"><span class="dot"></span> Pertanyaan 7 dari 9</div>
+          <span class="step-percent">78%</span>
+        </div>
+        <h2 class="step-title">Bagaimana penilaian Anda terhadap layanan bidang ini?</h2>
+        <p class="step-desc">Berikan rating bintang 1–5 (otomatis terhitung dalam persentase kepuasan pada rekap
+          evaluasi) dan lampirkan foto bila diperlukan.</p>
+
+        <div class="rating-box">
+          <div class="stars-row" id="starsRow" role="radiogroup" aria-label="Rating bintang 1 sampai 5"></div>
+          <div>
+            <span class="rating-caption empty" id="ratingCaption">Ketuk bintang untuk memberi nilai</span>
+          </div>
+        </div>
+
+        <div class="field-group" id="imageUploadSection">
+          <label class="field-label">Foto Pendukung (Opsional)</label>
+          <div class="upload-box" id="uploadDropZone">
+            <input type="file" id="imageInput" accept="image/*" />
+            <div style="font-size: 24px; margin-bottom: 6px;">📸</div>
+            <div style="font-size: 14px; font-weight: 700; color: var(--text);">Klik atau seret foto ke sini</div>
+            <div style="font-size: 12px; color: var(--text-subtle); margin-top: 4px;">
+              Format JPG/PNG/WebP — otomatis dikompres agar cepat terkirim
+            </div>
+          </div>
+          <div class="upload-preview" id="uploadPreview">
+            <img id="previewThumb" src="" alt="Pratinjau foto" />
+            <div class="upload-meta">
+              <strong id="previewName">foto.jpg</strong>
+              <span id="previewSize">0 KB</span>
+            </div>
+            <button type="button" class="btn-remove-img" id="btnRemoveImg">Hapus</button>
+          </div>
+        </div>
+
+        <div class="inline-alert" id="errStep7"></div>
+        <div class="step-nav">
+          <button type="button" class="btn btn-ghost" data-prev>← Kembali</button>
+          <button type="button" class="btn btn-primary" data-next>Lanjut →</button>
+        </div>
+      </div>
+
+      <!-- STEP 8: KEPUASAN KESELURUHAN / NPS -->
+      <div class="step-pane" data-step="8">
+        <div class="step-header-row">
+          <div class="step-eyebrow"><span class="dot"></span> Pertanyaan 8 dari 9</div>
+          <span class="step-percent">89%</span>
+        </div>
+        <h2 class="step-title">Seberapa besar kemungkinan Anda merekomendasikan SMP DAFI?</h2>
+        <p class="step-desc">Penilaian ini mengukur kepercayaan dan kepuasan keseluruhan Bapak/Ibu terhadap SMP DAFI kepada keluarga atau kerabat.</p>
+
+        <div class="nps-box">
+          <div class="nps-scale" id="npsScale" role="radiogroup" aria-label="Skala rekomendasi 0 sampai 10"></div>
+          <div class="nps-labels">
+            <span>0 — Sangat Tidak Mungkin</span>
+            <span>10 — Sangat Merekomendasikan</span>
+          </div>
+          <div class="nps-hint">
+            <span class="rating-caption empty" id="npsCaption">Pilih angka 0 sampai 10</span>
+          </div>
+        </div>
+
+        <div class="inline-alert" id="errStep8"></div>
+        <div class="step-nav">
+          <button type="button" class="btn btn-ghost" data-prev>← Kembali</button>
+          <button type="button" class="btn btn-primary" data-next>Lanjut →</button>
+        </div>
+      </div>
+
+      <!-- STEP 9: IDENTITAS, TINDAK LANJUT WA & RINGKASAN -->
+      <div class="step-pane" data-step="9">
+        <div class="step-header-row">
+          <div class="step-eyebrow"><span class="dot"></span> Langkah Terakhir (9 dari 9)</div>
+          <span class="step-percent">100%</span>
+        </div>
+        <h2 class="step-title">Identitas &amp; Tindak Lanjut (Opsional)</h2>
+        <p class="step-desc">Anda dapat mengirim sebagai <strong>Anonim</strong>, atau mencantumkan nama &amp; WhatsApp apabila ingin dihubungi kembali oleh tim sekolah.</p>
+
+        <div class="field-group">
+          <label class="field-label" for="namaInput">Nama Santri / Wali Santri (Boleh Dikosongkan)</label>
+          <input type="text" id="namaInput" class="input-control" maxlength="120"
+            placeholder="Contoh: Ahmad Fauzi (Wali dari ...)" />
+        </div>
+
+        <div class="field-group">
+          <label class="field-label">Apakah Anda ingin dihubungi tim sekolah untuk tindak lanjut?</label>
+          <div class="followup-grid" id="followupChoices">
+            <button type="button" class="choice-card selected" data-followup="Tidak">
+              <span class="choice-icon">📝</span>
+              <span class="choice-body">
+                <span class="choice-title">Tidak Perlu</span>
+                <span class="choice-sub">Cukup sebagai bahan evaluasi</span>
+              </span>
+            </button>
+            <button type="button" class="choice-card" data-followup="Ya">
+              <span class="choice-icon">💬</span>
+              <span class="choice-body">
+                <span class="choice-title">Ya, Hubungi Saya</span>
+                <span class="choice-sub">Konfirmasi via WhatsApp</span>
+              </span>
+            </button>
+          </div>
+        </div>
+
+        <div class="wa-box" id="waBox">
+          <label class="field-label" for="waInput">Nomor WhatsApp Aktif</label>
+          <input type="tel" id="waInput" class="input-control" maxlength="24"
+            placeholder="Contoh: 081234567890" />
+        </div>
+
+        <div class="summary-box">
+          <h4>Ringkasan Masukan Anda</h4>
+          <div class="summary-grid" id="summaryGrid"></div>
+          <div class="summary-kritik" id="summaryKritik"></div>
+        </div>
+
+        <div class="inline-alert" id="errStep9"></div>
+        <div class="step-nav">
+          <button type="button" class="btn btn-ghost" data-prev>← Kembali</button>
+          <button type="button" class="btn btn-primary" id="btnSubmit">
+            <span id="submitLabel">Kirim Masukan Sekarang</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- STEP 10: SUCCESS -->
+      <div class="step-pane" data-step="10">
+        <div class="success-box">
+          <div class="success-check">✓</div>
+          <h2 class="step-title">Jazakumullahu Khairan! Masukan Tercatat</h2>
+          <p class="step-desc" style="margin-bottom: 10px;">
+            Terima kasih telah meluangkan waktu memberikan masukan untuk kemajuan SMP DAFI. Laporan Anda telah masuk ke
+            database pengelola.
+          </p>
+          <div class="ticket-chip">
+            <span>ID Tiket:</span>
+            <code id="receiptId">#--------</code>
+            <button type="button" class="btn-copy" id="btnCopyId">Salin</button>
+          </div>
+          <div id="receiptMeta" style="font-size: 13px; color: var(--text-subtle); margin-bottom: 24px;"></div>
+          <button type="button" class="btn btn-primary" id="btnSubmitAnother">
+            Kirim Masukan Lainnya
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <div class="floating-progress hidden" id="progressBarWrap" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-label="Progres pengisian">
+      <div class="progress-track">
+        <div class="progress-fill" id="progressFill"></div>
+      </div>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    DAFIcare • Layanan Aspirasi &amp; Evaluasi Wali Santri SMP DAFI Pesantren Al Qur'an
+  </footer>
+
+  <script>
+    (function () {
+      var btn = document.getElementById('btnThemeToggle');
+      if (btn) {
+        btn.addEventListener('click', function () {
+          var isDark = document.documentElement.classList.toggle('dark');
+          try { localStorage.setItem('daficare_theme', isDark ? 'dark' : 'light'); } catch (e) { }
+        });
+      }
+    })();
+  </script>
+  <script src="js/config.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/form.js"></script>
+</body>
+
+</html>
