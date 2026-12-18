@@ -425,7 +425,7 @@ html.dark .nav-tabs { background: rgba(15, 23, 42, 0.7); }
 
 .filters-row2 {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr)) 1.5fr;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 10px;
   margin-top: 10px;
 }
