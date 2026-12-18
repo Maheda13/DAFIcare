@@ -106,63 +106,68 @@
       <div id="globalAlert" class="alert hidden"></div>
 
       <!-- GLOBAL FILTERS -->
-      <section class="panel" id="filterPanel">
+      <section class="panel filter-collapsed" id="filterPanel">
         <div class="panel-header">
-          <h2 class="panel-title">Filter Data Pengolahan</h2>
-          <div class="filter-actions">
+          <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+            <h2 class="panel-title">Filter Data Pengolahan</h2>
             <span id="filterSummaryBadge" class="filter-count-pill">0 data</span>
-            <button type="button" class="btn btn-secondary btn-sm" id="btnResetFilters">Reset Filter</button>
+          </div>
+          <div class="filter-actions">
+            <button type="button" class="btn btn-secondary btn-sm" id="btnToggleFilters" aria-expanded="false">🔍 Tampilkan Filter ▾</button>
+            <button type="button" class="btn btn-secondary btn-sm" id="btnResetFilters">Reset</button>
             <button type="button" class="btn btn-primary btn-sm" id="btnExportExcel">⬇ Export Excel (.xlsx)</button>
           </div>
         </div>
-        <div class="filters-grid">
-          <input type="search" id="fSearch" class="input" placeholder="Cari ID, nama, isi kritik, atau catatan..." />
-          <select id="fLokasi" class="select"><option value="">Semua Lokasi</option></select>
-          <select id="fProgram" class="select"><option value="">Semua Program</option></select>
-          <select id="fKelas" class="select"><option value="">Semua Kelas</option></select>
-          <select id="fKategori" class="select"><option value="">Semua Kategori</option></select>
-          <select id="fStatus" class="select">
-            <option value="">Semua Status</option>
-            <option value="Baru">Baru</option>
-            <option value="Diproses">Diproses</option>
-            <option value="Selesai">Selesai</option>
-          </select>
-        </div>
-        <div class="filters-row2">
-          <select id="fUrgensi" class="select">
-            <option value="">Semua Urgensi</option>
-            <option value="Darurat">Mendesak / Darurat</option>
-            <option value="Segera">Segera</option>
-            <option value="Biasa">Biasa</option>
-          </select>
-          <select id="fFollowup" class="select">
-            <option value="">Semua Tindak Lanjut WA</option>
-            <option value="Ya">Perlu Dihubungi (Ada WA)</option>
-            <option value="Tidak">Tidak Perlu Dihubungi</option>
-          </select>
-          <select id="fRating" class="select">
-            <option value="">Semua Rating</option>
-            <option value="5">5 Bintang (90-100%)</option>
-            <option value="4">4 Bintang (70-89%)</option>
-            <option value="3">3 Bintang (50-69%)</option>
-            <option value="low">Rendah (&lt; 3 Bintang / &lt; 50%)</option>
-          </select>
-        </div>
-        <div class="filters-row3">
-          <div class="filter-inline">
-            <span>Tanggal:</span>
-            <input type="date" id="fDateFrom" class="input" />
-            <span>s.d.</span>
-            <input type="date" id="fDateTo" class="input" />
-          </div>
-          <div class="filter-inline">
-            <span>Sumber:</span>
-            <select id="fSource" class="select">
-              <option value="">Semua Sumber</option>
-              <option value="WebForm">WebForm Baru</option>
-              <option value="AppSheet">AppSheet Lama</option>
-              <option value="ExcelImport">Import Excel</option>
+        <div id="filterBody" class="filter-body hidden">
+          <div class="filters-grid">
+            <input type="search" id="fSearch" class="input" placeholder="Cari ID, nama, isi kritik, atau catatan..." />
+            <select id="fLokasi" class="select"><option value="">Semua Lokasi</option></select>
+            <select id="fProgram" class="select"><option value="">Semua Program</option></select>
+            <select id="fKelas" class="select"><option value="">Semua Kelas</option></select>
+            <select id="fKategori" class="select"><option value="">Semua Kategori</option></select>
+            <select id="fStatus" class="select">
+              <option value="">Semua Status</option>
+              <option value="Baru">Baru</option>
+              <option value="Diproses">Diproses</option>
+              <option value="Selesai">Selesai</option>
             </select>
+          </div>
+          <div class="filters-row2">
+            <select id="fUrgensi" class="select">
+              <option value="">Semua Urgensi</option>
+              <option value="Darurat">Mendesak / Darurat</option>
+              <option value="Segera">Segera</option>
+              <option value="Biasa">Biasa</option>
+            </select>
+            <select id="fFollowup" class="select">
+              <option value="">Semua Tindak Lanjut WA</option>
+              <option value="Ya">Perlu Dihubungi (Ada WA)</option>
+              <option value="Tidak">Tidak Perlu Dihubungi</option>
+            </select>
+            <select id="fRating" class="select">
+              <option value="">Semua Rating</option>
+              <option value="5">5 Bintang (90-100%)</option>
+              <option value="4">4 Bintang (70-89%)</option>
+              <option value="3">3 Bintang (50-69%)</option>
+              <option value="low">Rendah (&lt; 3 Bintang / &lt; 50%)</option>
+            </select>
+          </div>
+          <div class="filters-row3">
+            <div class="filter-inline">
+              <span>Tanggal:</span>
+              <input type="date" id="fDateFrom" class="input" />
+              <span>s.d.</span>
+              <input type="date" id="fDateTo" class="input" />
+            </div>
+            <div class="filter-inline">
+              <span>Sumber:</span>
+              <select id="fSource" class="select">
+                <option value="">Semua Sumber</option>
+                <option value="WebForm">WebForm Baru</option>
+                <option value="AppSheet">AppSheet Lama</option>
+                <option value="ExcelImport">Import Excel</option>
+              </select>
+            </div>
           </div>
         </div>
       </section>
@@ -343,7 +348,7 @@
               </div>
               <span id="aiStatusBadge" class="badge badge-cat">Memeriksa...</span>
             </div>
-            <div class="user-form-grid" style="grid-template-columns: 2fr 1fr auto; margin-bottom:0;">
+            <div class="user-form-grid cols-ai">
               <div>
                 <label for="aiApiKeyInput">Gemini API Key (Google AI Studio)</label>
                 <input id="aiApiKeyInput" type="password" class="input" placeholder="Tempel AIza... (kosongkan jika tidak mengubah)" />
@@ -372,7 +377,7 @@
                 <button type="button" class="btn btn-secondary btn-sm" id="btnCopyViewerLink">Salin Link Ringkasan</button>
               </div>
             </div>
-            <div class="user-form-grid" style="grid-template-columns: 1fr 2fr auto; margin-bottom:0;">
+            <div class="user-form-grid cols-pin">
               <div>
                 <label for="viewerPinEnabled">Status Akses PIN</label>
                 <select id="viewerPinEnabled" class="select">

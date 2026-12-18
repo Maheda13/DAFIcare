@@ -12,7 +12,7 @@
       } catch (e) {}
     })();
   </script>
-  <title>DAFIcare — Ringkasan Eksekutif</title>
+  <title>DAFIcare — Ringkasan Eksekutif (Baca Saja)</title>
   <link rel="icon" type="image/png" href="assets/logo-dafi.png" />
   <link rel="apple-touch-icon" href="assets/logo-dafi.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -35,7 +35,7 @@
           </div>
           <div>
             <h1 style="margin:0; font-size:21px; font-weight:800;">DAFI<span style="color:var(--primary);">care</span> Ringkasan</h1>
-            <div style="font-size:12.5px; color:var(--text-subtle);">Akses Internal</div>
+            <div style="font-size:12.5px; color:var(--text-subtle);">Akses Pimpinan &amp; Kepala Sekolah (Baca Saja)</div>
           </div>
         </div>
         <button type="button" class="theme-toggle-btn" data-theme-toggle title="Beralih Mode Gelap/Terang" aria-label="Toggle Theme">
@@ -108,46 +108,51 @@
       <div id="globalAlert" class="alert hidden"></div>
 
       <!-- FILTERS -->
-      <section class="panel">
+      <section class="panel filter-collapsed" id="filterPanel">
         <div class="panel-header">
-          <h2 class="panel-title">Filter Ringkasan Data</h2>
-          <div class="filter-actions">
+          <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+            <h2 class="panel-title">Filter Ringkasan Data</h2>
             <span id="filterSummaryBadge" class="filter-count-pill">0 data</span>
-            <button type="button" class="btn btn-secondary btn-sm" id="btnResetFilters">Reset Filter</button>
+          </div>
+          <div class="filter-actions">
+            <button type="button" class="btn btn-secondary btn-sm" id="btnToggleFilters" aria-expanded="false">🔍 Tampilkan Filter ▾</button>
+            <button type="button" class="btn btn-secondary btn-sm" id="btnResetFilters">Reset</button>
           </div>
         </div>
-        <div class="filters-grid">
-          <input type="search" id="fSearch" class="input" placeholder="Cari kata kunci isi masukan, ID, atau catatan..." />
-          <select id="fLokasi" class="select"><option value="">Semua Lokasi</option></select>
-          <select id="fProgram" class="select"><option value="">Semua Program</option></select>
-          <select id="fKelas" class="select"><option value="">Semua Kelas</option></select>
-          <select id="fKategori" class="select"><option value="">Semua Kategori</option></select>
-          <select id="fStatus" class="select">
-            <option value="">Semua Status</option>
-            <option value="Baru">Baru</option>
-            <option value="Diproses">Diproses</option>
-            <option value="Selesai">Selesai</option>
-          </select>
-        </div>
-        <div class="filters-row2">
-          <select id="fUrgensi" class="select">
-            <option value="">Semua Urgensi</option>
-            <option value="Darurat">Mendesak / Darurat</option>
-            <option value="Segera">Segera</option>
-            <option value="Biasa">Biasa</option>
-          </select>
-          <select id="fRating" class="select">
-            <option value="">Semua Rating</option>
-            <option value="5">5 Bintang (90-100%)</option>
-            <option value="4">4 Bintang (70-89%)</option>
-            <option value="3">3 Bintang (50-69%)</option>
-            <option value="low">Rendah (&lt; 3 Bintang / &lt; 50%)</option>
-          </select>
-          <div class="filter-inline">
-            <span>Tanggal:</span>
-            <input type="date" id="fDateFrom" class="input" />
-            <span>s.d.</span>
-            <input type="date" id="fDateTo" class="input" />
+        <div id="filterBody" class="filter-body hidden">
+          <div class="filters-grid">
+            <input type="search" id="fSearch" class="input" placeholder="Cari kata kunci isi masukan, ID, atau catatan..." />
+            <select id="fLokasi" class="select"><option value="">Semua Lokasi</option></select>
+            <select id="fProgram" class="select"><option value="">Semua Program</option></select>
+            <select id="fKelas" class="select"><option value="">Semua Kelas</option></select>
+            <select id="fKategori" class="select"><option value="">Semua Kategori</option></select>
+            <select id="fStatus" class="select">
+              <option value="">Semua Status</option>
+              <option value="Baru">Baru</option>
+              <option value="Diproses">Diproses</option>
+              <option value="Selesai">Selesai</option>
+            </select>
+          </div>
+          <div class="filters-row2">
+            <select id="fUrgensi" class="select">
+              <option value="">Semua Urgensi</option>
+              <option value="Darurat">Mendesak / Darurat</option>
+              <option value="Segera">Segera</option>
+              <option value="Biasa">Biasa</option>
+            </select>
+            <select id="fRating" class="select">
+              <option value="">Semua Rating</option>
+              <option value="5">5 Bintang (90-100%)</option>
+              <option value="4">4 Bintang (70-89%)</option>
+              <option value="3">3 Bintang (50-69%)</option>
+              <option value="low">Rendah (&lt; 3 Bintang / &lt; 50%)</option>
+            </select>
+            <div class="filter-inline">
+              <span>Tanggal:</span>
+              <input type="date" id="fDateFrom" class="input" />
+              <span>s.d.</span>
+              <input type="date" id="fDateTo" class="input" />
+            </div>
           </div>
         </div>
       </section>
