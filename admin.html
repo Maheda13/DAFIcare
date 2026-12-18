@@ -359,6 +359,35 @@
             </div>
           </div>
 
+          <div class="panel panel-full" id="viewerPinPanel">
+            <div class="panel-header">
+              <div>
+                <h3 class="panel-title">Akses Ringkasan Pimpinan / Kepala Sekolah (PIN Baca Saja)</h3>
+                <div style="font-size:12.5px; color:var(--text-subtle); margin-top:3px;">
+                  Halaman khusus <code>ringkasan.html</code> yang hanya menampilkan grafik, kluster AI, dan daftar masukan tanpa izin mengubah data. PIN bawaan awal: <code>202600</code>.
+                </div>
+              </div>
+              <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+                <span id="viewerPinBadge" class="badge badge-cat">Memeriksa...</span>
+                <button type="button" class="btn btn-secondary btn-sm" id="btnCopyViewerLink">Salin Link Ringkasan</button>
+              </div>
+            </div>
+            <div class="user-form-grid" style="grid-template-columns: 1fr 2fr auto; margin-bottom:0;">
+              <div>
+                <label for="viewerPinEnabled">Status Akses PIN</label>
+                <select id="viewerPinEnabled" class="select">
+                  <option value="true">Aktif</option>
+                  <option value="false">Nonaktif</option>
+                </select>
+              </div>
+              <div>
+                <label for="viewerPinInput">Ubah PIN Akses (4–16 karakter)</label>
+                <input id="viewerPinInput" type="password" inputmode="numeric" class="input" placeholder="Kosongkan jika tidak mengubah PIN" />
+              </div>
+              <button type="button" class="btn btn-primary" style="height:40px;" id="btnSaveViewerPin">Simpan PIN</button>
+            </div>
+          </div>
+
           <div class="panel panel-full" id="usersPanel">
             <div class="panel-header">
               <h3 class="panel-title">Manajemen Akun Pengelola (Admin / Staff)</h3>
