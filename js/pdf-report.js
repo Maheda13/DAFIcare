@@ -12,10 +12,8 @@
   const SUBTLE_RGB = [100, 116, 139];  // #64748B
   const BORDER_RGB = [226, 232, 240];  // #E2E8F0
   const SOFT_BG_RGB = [248, 250, 252]; // #F8FAFC
-  const TINT_RED_RGB = [254, 242, 242];// #FEF2F2
   const GREEN_RGB = [5, 150, 105];     // #059669
   const AMBER_RGB = [217, 119, 6];     // #D97706
-  const BLUE_RGB = [37, 99, 235];      // #2563EB
 
   // Plugin putih untuk canvas chart agar tidak transparan/hitam pada PDF
   const WHITE_BG_PLUGIN = {
@@ -50,6 +48,29 @@
   function truncate(str, max) {
     const s = cleanPdfText(str);
     return s.length > max ? (s.slice(0, max - 3).trim() + '...') : s;
+  }
+
+  function limitWords(str, maxWords) {
+    const s = cleanPdfText(str);
+    const words = s.split(/\s+/).filter(Boolean);
+    if (words.length <= maxWords) return s;
+
+    let sliced = words.slice(0, maxWords).join(' ');
+    // Jangan biarkan tanda kurung "(" terbuka tanpa penutup ")"
+    const openIdx = sliced.lastIndexOf('(');
+    const closeIdx = sliced.lastIndexOf(')');
+    if (openIdx !== -1 && openIdx > closeIdx) {
+      sliced = sliced.slice(0, openIdx).trim();
+    }
+    // Jika terpotong di tengah bagian setelah " / ", potong sebelum " / "
+    const slashIdx = sliced.lastIndexOf(' / ');
+    if (slashIdx > 8) {
+      sliced = sliced.slice(0, slashIdx).trim();
+    }
+    // Bersihkan tanda baca atau kata hubung menggantung di akhir
+    sliced = sliced.replace(/[\s,;:\/\-&]+$/, '');
+    sliced = sliced.replace(/\s+(dan|atau|serta|di|ke|dari|yang|untuk|&|\/)$/i, '');
+    return sliced.trim();
   }
 
   function formatDateId(iso) {
@@ -351,79 +372,78 @@
     doc.setTextColor.apply(doc, TEXT_RGB);
     doc.text(cleanPdfText(text), x, y);
     doc.setDrawColor.apply(doc, PRIMARY_RGB);
-    doc.setLineWidth(0.6);
-    doc.line(x, y + 1.8, x + 28, y + 1.8);
+    doc.setLineWidth(0.7);
+    doc.line(x, y + 2.2, x + 26, y + 2.2);
     doc.setDrawColor.apply(doc, BORDER_RGB);
     doc.setLineWidth(0.25);
-    doc.line(x + 28, y + 1.8, x + width, y + 1.8);
-    return y + 6.5;
+    doc.line(x + 26, y + 2.2, x + width, y + 2.2);
+    return y + 7.5;
   }
 
-  function drawKpiCard(doc, x, y, w, h, label, value, sub, valueColor) {
-    doc.setFillColor.apply(doc, SOFT_BG_RGB);
+  function drawKpiCard(doc, x, y, w, h, label, value, sub, valueColor, accentColor) {
+    doc.setFillColor(255, 255, 255);
     doc.setDrawColor.apply(doc, BORDER_RGB);
     doc.setLineWidth(0.3);
     doc.roundedRect(x, y, w, h, 2.5, 2.5, 'FD');
 
-    doc.setFont('helvetica', 'bold');
-    doc.setFontSize(7.2);
-    doc.setTextColor.apply(doc, SUBTLE_RGB);
-    doc.text(cleanPdfText(label).toUpperCase(), x + 3.5, y + 5.5);
+    // Aksen garis tipis di bagian atas kartu
+    doc.setFillColor.apply(doc, accentColor || PRIMARY_RGB);
+    doc.rect(x + 2.5, y, w - 5, 1.1, 'F');
 
     doc.setFont('helvetica', 'bold');
-    doc.setFontSize(15);
+    doc.setFontSize(7);
+    doc.setTextColor.apply(doc, SUBTLE_RGB);
+    doc.text(cleanPdfText(label).toUpperCase(), x + 4, y + 6.5);
+
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(15.5);
     doc.setTextColor.apply(doc, valueColor || TEXT_RGB);
-    doc.text(cleanPdfText(value), x + 3.5, y + 13);
+    doc.text(cleanPdfText(value), x + 4, y + 14.2);
 
     doc.setFont('helvetica', 'normal');
-    doc.setFontSize(6.8);
+    doc.setFontSize(6.9);
     doc.setTextColor.apply(doc, MUTED_RGB);
-    const lines = doc.splitTextToSize(cleanPdfText(sub), w - 7);
-    doc.text(lines.slice(0, 2), x + 3.5, y + 17.6);
+    const lines = doc.splitTextToSize(cleanPdfText(sub), w - 8);
+    doc.text(lines.slice(0, 2), x + 4, y + 19.2);
   }
 
-  function drawStatusBar(doc, x, y, w, baru, diproses, selesai) {
-    const total = baru + diproses + selesai;
-    const pct = function (n) { return total > 0 ? Math.round((n / total) * 100) : 0; };
-    const pB = pct(baru), pD = pct(diproses), pS = pct(selesai);
+  function sentimentTextRgb(val) {
+    const s = String(val || '').toLowerCase();
+    if (s.indexOf('keluhan') !== -1) return PRIMARY_RGB;
+    if (s.indexOf('campuran') !== -1) return [234, 88, 12];
+    if (s.indexOf('apresiasi') !== -1) return GREEN_RGB;
+    if (s.indexOf('saran') !== -1) return AMBER_RGB;
+    return TEXT_RGB;
+  }
 
-    doc.setFont('helvetica', 'bold');
-    doc.setFontSize(8.5);
-    doc.setTextColor.apply(doc, TEXT_RGB);
-    doc.text('Status Penanganan Masukan', x, y);
+  function statusTextRgb(val) {
+    const s = String(val || '').toLowerCase();
+    if (s === 'selesai') return GREEN_RGB;
+    if (s === 'diproses') return AMBER_RGB;
+    if (s === 'baru') return [37, 99, 235];
+    return TEXT_RGB;
+  }
 
+  function drawCenteredLegend(doc, items, x, y, width) {
     doc.setFont('helvetica', 'normal');
-    doc.setFontSize(7.5);
-    doc.setTextColor.apply(doc, MUTED_RGB);
-    const legendText = 'Baru: ' + baru + ' (' + pB + '%)   |   Diproses: ' + diproses + ' (' + pD + '%)   |   Selesai: ' + selesai + ' (' + pS + '%)';
-    doc.text(legendText, x + w, y, { align: 'right' });
+    doc.setFontSize(7.6);
+    const swatchSize = 3;
+    const labelGap = 1.8;
+    const itemGap = 7.5;
 
-    const barY = y + 2.5;
-    const barH = 4;
-    doc.setFillColor.apply(doc, BORDER_RGB);
-    doc.roundedRect(x, barY, w, barH, 2, 2, 'F');
+    const widths = items.map(function (it) {
+      return swatchSize + labelGap + doc.getTextWidth(it.label);
+    });
+    const totalW = widths.reduce(function (a, b) { return a + b; }, 0) + itemGap * (items.length - 1);
 
-    if (total > 0) {
-      let curX = x;
-      const wB = (baru / total) * w;
-      const wD = (diproses / total) * w;
-      const wS = (selesai / total) * w;
-      if (wB > 0) {
-        doc.setFillColor.apply(doc, BLUE_RGB);
-        doc.rect(curX, barY, wB, barH, 'F');
-        curX += wB;
-      }
-      if (wD > 0) {
-        doc.setFillColor.apply(doc, AMBER_RGB);
-        doc.rect(curX, barY, wD, barH, 'F');
-        curX += wD;
-      }
-      if (wS > 0) {
-        doc.setFillColor.apply(doc, GREEN_RGB);
-        doc.rect(curX, barY, wS, barH, 'F');
-      }
-    }
-    return barY + barH + 7;
+    let lx = x + (width - totalW) / 2;
+    items.forEach(function (it, idx) {
+      doc.setFillColor.apply(doc, it.rgb);
+      doc.roundedRect(lx, y - 2.4, swatchSize, swatchSize, 0.7, 0.7, 'F');
+      doc.setTextColor.apply(doc, MUTED_RGB);
+      doc.text(it.label, lx + swatchSize + labelGap, y);
+      lx += widths[idx] + itemGap;
+    });
   }
 
   function addFooters(doc, generatedLabel) {
@@ -473,9 +493,6 @@
     const baru = stats ? stats.byStatus.Baru : 0;
     const diproses = stats ? stats.byStatus.Diproses : 0;
     const selesai = stats ? stats.byStatus.Selesai : 0;
-    const urgentCount = rows.filter(function (r) {
-      return r.status !== 'Selesai' && (r.urgensi === 'Darurat' || r.urgensi === 'Segera');
-    }).length;
     const donePct = rows.length ? Math.round((selesai / rows.length) * 100) : 0;
 
     const logoDataUrl = await loadLogoDataUrl('assets/logo-dafi.png');
@@ -530,38 +547,41 @@
     if (isFiltered) {
       const scopeText = 'Cakupan Data: ' + rawFilter;
       const scopeLines = doc.splitTextToSize(scopeText, CW - 8);
-      const scopeBoxH = Math.max(7.2, scopeLines.length * 4 + 3);
+      const scopeBoxH = Math.max(7, scopeLines.length * 3.8 + 2.8);
       doc.setFillColor.apply(doc, SOFT_BG_RGB);
       doc.setDrawColor.apply(doc, BORDER_RGB);
       doc.setLineWidth(0.25);
-      doc.roundedRect(M, y - 1, CW, scopeBoxH, 2, 2, 'FD');
+      doc.roundedRect(M, y - 1.5, CW, scopeBoxH, 2, 2, 'FD');
       doc.setFont('helvetica', 'normal');
-      doc.setFontSize(8);
+      doc.setFontSize(7.8);
       doc.setTextColor.apply(doc, MUTED_RGB);
-      doc.text(scopeLines, M + 4, y + 3.6);
-      y += scopeBoxH + 4.5;
+      doc.text(scopeLines, M + 4, y + 3);
+      y += scopeBoxH + 3.5;
     }
 
     // 4 KPI Cards
     const gap = 4;
     const cardW = (CW - gap * 3) / 4;
-    const cardH = 23;
+    const cardH = 22;
     const avgStars = stats ? stats.avgStars.toFixed(2) : '0.00';
     const avgPct = stats ? stats.avgPct : 0;
-    const npsPart = stats && stats.npsScore !== null ? (' | Rekomendasi: ' + stats.npsScore) : '';
     const totalSub = isFiltered ? ('Dari total ' + totalAll + ' masukan') : 'Seluruh masukan tercatat';
 
-    drawKpiCard(doc, M, y, cardW, cardH, 'Total Masukan', String(rows.length), totalSub, TEXT_RGB);
-    drawKpiCard(doc, M + (cardW + gap), y, cardW, cardH, 'Rata-rata Kepuasan', avgStars + ' / 5', avgPct + '% tingkat kepuasan' + npsPart, TEXT_RGB);
-    drawKpiCard(doc, M + (cardW + gap) * 2, y, cardW, cardH, 'Perlu Tindak Lanjut', String(baru + diproses), 'Baru: ' + baru + ' | Diproses: ' + diproses + (urgentCount ? (' | Mendesak: ' + urgentCount) : ''), AMBER_RGB);
-    drawKpiCard(doc, M + (cardW + gap) * 3, y, cardW, cardH, 'Selesai Ditangani', String(selesai), donePct + '% tingkat penyelesaian', GREEN_RGB);
-    y += cardH + 6;
+    drawKpiCard(doc, M, y, cardW, cardH, 'Total Masukan', String(rows.length), totalSub, TEXT_RGB, [51, 65, 85]);
+    drawKpiCard(doc, M + (cardW + gap), y, cardW, cardH, 'Rata-rata Kepuasan', avgStars + ' / 5', avgPct + '% tingkat kepuasan', TEXT_RGB, PRIMARY_RGB);
+    drawKpiCard(doc, M + (cardW + gap) * 2, y, cardW, cardH, 'Perlu Tindak Lanjut', String(baru + diproses), 'Baru: ' + baru + ' | Diproses: ' + diproses, AMBER_RGB, AMBER_RGB);
+    drawKpiCard(doc, M + (cardW + gap) * 3, y, cardW, cardH, 'Selesai Ditangani', String(selesai), donePct + '% tingkat penyelesaian', GREEN_RGB, GREEN_RGB);
+    y += cardH + 7;
 
-    // Status Progress Strip
-    y = drawStatusBar(doc, M, y, CW, baru, diproses, selesai);
-
-    // Topik Utama & Kata Kunci Section
+    // Topik Utama & Kata Kunci Section (dirancang pas 1 halaman bersama Kop & KPI)
     if (kwResult && kwResult.items.length) {
+      const kwCount = kwResult.items.length;
+      const maxKwH = kwCount > 15
+        ? (isFiltered ? 58 : 66)
+        : (kwCount > 12 ? (isFiltered ? 68 : 78) : (isFiltered ? 76 : 86));
+      const tblFont = kwCount > 15 ? 6.8 : (kwCount > 12 ? 7.2 : 7.5);
+      const tblPad = kwCount > 15 ? 1.05 : (kwCount > 12 ? 1.35 : 1.7);
+
       const sectionHeading = kwMode === 'ngram'
         ? 'Frasa yang Paling Sering Disebut'
         : (kwMode === 'word' ? 'Kata Kunci yang Paling Sering Disebut' : 'Topik Utama Aspirasi & Masukan');
@@ -576,72 +596,80 @@
         '  |  Saran: ' + st.saran +
         (st.campuran ? ('  |  Campuran: ' + st.campuran) : '') +
         '  |  Apresiasi: ' + st.apresiasi,
-        M, y - 1
+        M + CW / 2, y, { align: 'center' }
       );
-      y += 2;
+      y += 3.5;
 
       if (charts.keywords && charts.keywords.dataUrl) {
-        const imgW = CW;
-        const imgH = Math.min(104, imgW * charts.keywords.aspect);
-        doc.addImage(charts.keywords.dataUrl, 'PNG', M, y, imgW, imgH);
-        y += imgH + 3.5;
+        let drawW = CW;
+        let drawH = drawW * charts.keywords.aspect;
+        if (drawH > maxKwH) {
+          drawH = maxKwH;
+          drawW = drawH / charts.keywords.aspect;
+        }
+        const drawX = M + (CW - drawW) / 2;
+        doc.addImage(charts.keywords.dataUrl, 'PNG', drawX, y, drawW, drawH);
+        y += drawH + 4;
       }
 
-      // Legend warna sentimen
-      const legItems = [
+      // Legend warna sentimen rata tengah (center)
+      drawCenteredLegend(doc, [
         { label: 'Keluhan', rgb: PRIMARY_RGB },
         { label: 'Campuran', rgb: [234, 88, 12] },
         { label: 'Saran', rgb: AMBER_RGB },
         { label: 'Apresiasi', rgb: GREEN_RGB }
-      ];
-      let lx = M;
-      doc.setFontSize(7.3);
-      legItems.forEach(function (it) {
-        doc.setFillColor.apply(doc, it.rgb);
-        doc.rect(lx, y - 2.3, 2.8, 2.8, 'F');
-        doc.setTextColor.apply(doc, MUTED_RGB);
-        doc.text(it.label, lx + 4, y);
-        lx += 23;
-      });
-      y += 4;
+      ], M, y, CW);
+      y += 5;
 
-      // Tabel rincian topik utama
+      // Tabel rincian topik utama (selalu pas di halaman 1)
       doc.autoTable({
         startY: y,
-        margin: { left: M, right: M, bottom: 16 },
+        margin: { left: M, right: M, bottom: 14 },
         head: [['No.', 'Topik Utama', 'Jumlah', 'Persentase', 'Sifat Dominan', 'Rata-rata Rating']],
         body: kwResult.items.map(function (it, idx) {
           return [
             String(idx + 1),
-            cleanPdfText(it.label),
+            limitWords(it.label, 8),
             String(it.ticketCount),
             it.percent + '%',
             cleanPdfText(it.sentiment),
             it.avgRatingPct > 0 ? (it.avgRatingPct + '%') : '-'
           ];
         }),
-        styles: { font: 'helvetica', fontSize: 7.6, cellPadding: 2, textColor: TEXT_RGB, lineColor: BORDER_RGB, lineWidth: 0.15 },
-        headStyles: { fillColor: PRIMARY_RGB, textColor: 255, fontStyle: 'bold', fontSize: 7.6 },
+        styles: { font: 'helvetica', fontSize: tblFont, cellPadding: tblPad, textColor: TEXT_RGB, lineColor: BORDER_RGB, lineWidth: 0.15, valign: 'middle' },
+        headStyles: { fillColor: PRIMARY_RGB, textColor: 255, fontStyle: 'bold', fontSize: tblFont + 0.2, halign: 'center', cellPadding: tblPad + 0.5 },
         alternateRowStyles: { fillColor: SOFT_BG_RGB },
         columnStyles: {
           0: { cellWidth: 10, halign: 'center' },
-          2: { cellWidth: 16, halign: 'center' },
+          1: { halign: 'left' },
+          2: { cellWidth: 16, halign: 'center', fontStyle: 'bold' },
           3: { cellWidth: 20, halign: 'center' },
-          4: { cellWidth: 25, halign: 'center' },
+          4: { cellWidth: 26, halign: 'center' },
           5: { cellWidth: 25, halign: 'center' }
+        },
+        didParseCell: function (data) {
+          if (data.section === 'head' && data.column.index === 1) {
+            data.cell.styles.halign = 'left';
+          }
+          if (data.section === 'body' && data.column.index === 4) {
+            data.cell.styles.textColor = sentimentTextRgb(data.cell.raw);
+            data.cell.styles.fontStyle = 'bold';
+          }
         }
       });
     }
 
     // =========================================================================
-    // HALAMAN BARU: 6 GRAFIK VISUALISASI STATISTIK (GRID 2 x 3)
+    // HALAMAN 2: VISUALISASI STATISTIK MASUKAN (6 GRAFIK + REKAP KATEGORI)
     // =========================================================================
     doc.addPage();
-    let cy = 16;
+    doc.setFillColor.apply(doc, PRIMARY_RGB);
+    doc.rect(0, 0, pageW, 2.5, 'F');
+    let cy = 14;
     cy = drawSectionTitle(doc, 'Visualisasi Statistik Masukan', M, cy, CW);
 
     const chartBoxW = (CW - 6) / 2;
-    const chartBoxH = 63;
+    const chartBoxH = 57.5;
     const chartGapY = 4;
     const gridDefs = [
       { title: 'Distribusi Kategori Masukan', img: charts.kategori },
@@ -666,11 +694,15 @@
       doc.setFont('helvetica', 'bold');
       doc.setFontSize(8.5);
       doc.setTextColor.apply(doc, TEXT_RGB);
-      doc.text(cleanPdfText(g.title), bx + 3.5, by + 5.8);
+      doc.text(cleanPdfText(g.title), bx + chartBoxW / 2, by + 5.8, { align: 'center' });
+
+      doc.setDrawColor.apply(doc, BORDER_RGB);
+      doc.setLineWidth(0.2);
+      doc.line(bx + 3.5, by + 7.6, bx + chartBoxW - 3.5, by + 7.6);
 
       if (g.img) {
         const innerW = chartBoxW - 5;
-        const innerH = chartBoxH - 10;
+        const innerH = chartBoxH - 11;
         const aspect = 520 / 340;
         let drawW = innerW;
         let drawH = drawW / aspect;
@@ -679,7 +711,7 @@
           drawW = drawH * aspect;
         }
         const drawX = bx + 2.5 + (innerW - drawW) / 2;
-        const drawY = by + 8 + (innerH - drawH) / 2;
+        const drawY = by + 9 + (innerH - drawH) / 2;
         doc.addImage(g.img, 'PNG', drawX, drawY, drawW, drawH);
       } else {
         doc.setFont('helvetica', 'normal');
@@ -703,38 +735,43 @@
           ];
         });
 
-      const afterGridY = cy + 3 * (chartBoxH + chartGapY) + 3;
-      if (pageH - afterGridY > 42) {
+      const afterGridY = cy + 3 * (chartBoxH + chartGapY) + 4.5;
+      if (pageH - afterGridY > 46) {
         doc.setFont('helvetica', 'bold');
-        doc.setFontSize(9);
+        doc.setFontSize(9.5);
         doc.setTextColor.apply(doc, TEXT_RGB);
         doc.text('Rekap per Kategori', M, afterGridY);
 
         doc.autoTable({
-          startY: afterGridY + 2.5,
+          startY: afterGridY + 2.8,
           margin: { left: M, right: M, bottom: 16 },
           head: [['Kategori', 'Jumlah', 'Persentase', 'Rata-rata Kepuasan']],
           body: catRows,
-          styles: { font: 'helvetica', fontSize: 7.5, cellPadding: 1.7, textColor: TEXT_RGB, lineColor: BORDER_RGB, lineWidth: 0.15 },
-          headStyles: { fillColor: [51, 65, 85], textColor: 255, fontStyle: 'bold' },
+          styles: { font: 'helvetica', fontSize: 7.5, cellPadding: 1.55, textColor: TEXT_RGB, lineColor: BORDER_RGB, lineWidth: 0.15, valign: 'middle' },
+          headStyles: { fillColor: [51, 65, 85], textColor: 255, fontStyle: 'bold', halign: 'center' },
           alternateRowStyles: { fillColor: SOFT_BG_RGB },
           columnStyles: {
-            1: { cellWidth: 22, halign: 'center' },
-            2: { cellWidth: 22, halign: 'center' },
+            0: { halign: 'left' },
+            1: { cellWidth: 22, halign: 'center', fontStyle: 'bold' },
+            2: { cellWidth: 24, halign: 'center' },
             3: { cellWidth: 36, halign: 'center' }
+          },
+          didParseCell: function (data) {
+            if (data.section === 'head' && data.column.index === 0) data.cell.styles.halign = 'left';
           }
         });
       }
     }
 
     // =========================================================================
-    // HALAMAN BARU: RANGKUMAN AI (JIKA ADA) & DAFTAR MASUKAN PRIORITAS
+    // HALAMAN 3: RANGKUMAN EKSEKUTIF & PEMETAAN TOPIK (DEDICATED PAGE)
     // =========================================================================
-    doc.addPage();
-    let py = 16;
-
     const ai = opts.aiSummary;
     if (ai && ai.summary) {
+      doc.addPage();
+      doc.setFillColor.apply(doc, PRIMARY_RGB);
+      doc.rect(0, 0, pageW, 2.5, 'F');
+      let py = 14;
       const s = ai.summary;
       py = drawSectionTitle(doc, 'Rangkuman Eksekutif & Pemetaan Topik', M, py, CW);
 
@@ -742,10 +779,10 @@
       const curFilter = cleanPdfText(opts.filterLabel || 'Semua data');
       const meta = (ai.analyzedCount || 0) + ' masukan  |  ' + formatDateShort(ai.generatedAt);
       doc.setFont('helvetica', 'normal');
-      doc.setFontSize(7.8);
+      doc.setFontSize(8);
       doc.setTextColor.apply(doc, SUBTLE_RGB);
-      doc.text(meta, M, py - 1);
-      py += 3.8;
+      doc.text(meta, M, py);
+      py += 4.5;
 
       if (savedFilter !== curFilter) {
         doc.setFont('helvetica', 'italic');
@@ -755,22 +792,25 @@
         py += 4.2;
       }
 
-      // Ringkasan Eksekutif box
+      // Ringkasan Eksekutif box (gaya editorial dengan aksen garis kiri)
       const execText = cleanPdfText(s.ringkasanEksekutif || '-');
-      const execLines = doc.splitTextToSize(execText, CW - 8);
-      const execH = execLines.length * 4.2 + 9;
-      doc.setFillColor.apply(doc, TINT_RED_RGB);
-      doc.setDrawColor(254, 202, 202);
+      const execLines = doc.splitTextToSize(execText, CW - 10);
+      const execH = execLines.length * 4.2 + 9.5;
+      doc.setFillColor.apply(doc, SOFT_BG_RGB);
+      doc.setDrawColor.apply(doc, BORDER_RGB);
+      doc.setLineWidth(0.25);
       doc.roundedRect(M, py, CW, execH, 2, 2, 'FD');
+      doc.setFillColor.apply(doc, PRIMARY_RGB);
+      doc.rect(M, py, 1.5, execH, 'F');
       doc.setFont('helvetica', 'bold');
-      doc.setFontSize(8.3);
+      doc.setFontSize(8.4);
       doc.setTextColor.apply(doc, PRIMARY_RGB);
-      doc.text('Ringkasan Eksekutif', M + 4, py + 5);
+      doc.text('Ringkasan Eksekutif', M + 5, py + 5.3);
       doc.setFont('helvetica', 'normal');
-      doc.setFontSize(8.2);
+      doc.setFontSize(8);
       doc.setTextColor.apply(doc, TEXT_RGB);
-      doc.text(execLines, M + 4, py + 9.5);
-      py += execH + 4;
+      doc.text(execLines, M + 5, py + 9.8);
+      py += execH + 4.5;
 
       if (Array.isArray(s.keywordPopuler) && s.keywordPopuler.length) {
         const kwLine = 'Isu yang Sering Disebut: ' + s.keywordPopuler.map(function (k) {
@@ -778,13 +818,15 @@
         }).join(', ');
         const kwLines = doc.splitTextToSize(kwLine, CW);
         doc.setFont('helvetica', 'bold');
-        doc.setFontSize(7.8);
+        doc.setFontSize(7.6);
         doc.setTextColor.apply(doc, MUTED_RGB);
         doc.text(kwLines, M, py);
-        py += kwLines.length * 3.8 + 2;
+        py += kwLines.length * 3.8 + 2.5;
       }
 
       if (Array.isArray(s.klusterTopik) && s.klusterTopik.length) {
+        const kPad = s.klusterTopik.length > 7 ? 1.8 : 2.2;
+        const kFont = s.klusterTopik.length > 7 ? 7.2 : 7.5;
         doc.autoTable({
           startY: py,
           margin: { left: M, right: M, bottom: 16 },
@@ -799,16 +841,26 @@
               desc
             ];
           }),
-          styles: { font: 'helvetica', fontSize: 7.6, cellPadding: 2.2, textColor: TEXT_RGB, lineColor: BORDER_RGB, lineWidth: 0.15, valign: 'top' },
-          headStyles: { fillColor: PRIMARY_RGB, textColor: 255, fontStyle: 'bold', fontSize: 7.6 },
+          styles: { font: 'helvetica', fontSize: kFont, cellPadding: kPad, textColor: TEXT_RGB, lineColor: BORDER_RGB, lineWidth: 0.15, valign: 'top' },
+          headStyles: { fillColor: PRIMARY_RGB, textColor: 255, fontStyle: 'bold', fontSize: kFont + 0.1, cellPadding: kPad + 0.4, halign: 'center' },
           alternateRowStyles: { fillColor: SOFT_BG_RGB },
           columnStyles: {
-            0: { cellWidth: 38, fontStyle: 'bold' },
-            1: { cellWidth: 12, halign: 'center' },
-            2: { cellWidth: 21, halign: 'center' }
+            0: { cellWidth: 38, fontStyle: 'bold', halign: 'left' },
+            1: { cellWidth: 14, halign: 'center', fontStyle: 'bold' },
+            2: { cellWidth: 21, halign: 'center' },
+            3: { halign: 'left' }
+          },
+          didParseCell: function (data) {
+            if (data.section === 'head' && (data.column.index === 0 || data.column.index === 3)) {
+              data.cell.styles.halign = 'left';
+            }
+            if (data.section === 'body' && data.column.index === 2) {
+              data.cell.styles.textColor = sentimentTextRgb(data.cell.raw);
+              data.cell.styles.fontStyle = 'bold';
+            }
           }
         });
-        py = doc.lastAutoTable.finalY + 5;
+        py = doc.lastAutoTable.finalY + 5.5;
       }
 
       const posList = Array.isArray(s.sorotanPositif) ? s.sorotanPositif : [];
@@ -825,21 +877,23 @@
         doc.autoTable({
           startY: py,
           margin: { left: M, right: M, bottom: 16 },
+          pageBreak: 'auto',
           head: [['Apresiasi Wali Santri', 'Prioritas Tindak Lanjut']],
           body: hiRows,
-          styles: { font: 'helvetica', fontSize: 7.5, cellPadding: 2, textColor: TEXT_RGB, lineColor: BORDER_RGB, lineWidth: 0.15, valign: 'top' },
-          headStyles: { fillColor: [51, 65, 85], textColor: 255, fontStyle: 'bold' },
+          styles: { font: 'helvetica', fontSize: 7.4, cellPadding: 2, textColor: TEXT_RGB, lineColor: BORDER_RGB, lineWidth: 0.15, valign: 'top' },
+          headStyles: { fillColor: [51, 65, 85], textColor: 255, fontStyle: 'bold', cellPadding: 2.2 },
           alternateRowStyles: { fillColor: SOFT_BG_RGB }
         });
-        py = doc.lastAutoTable.finalY + 8;
       }
     }
 
-    // Daftar Masukan Prioritas (belum selesai)
-    if (py > pageH - 55) {
-      doc.addPage();
-      py = 16;
-    }
+    // =========================================================================
+    // HALAMAN TERAKHIR: DAFTAR MASUKAN PRIORITAS (PAS 1 HALAMAN)
+    // =========================================================================
+    doc.addPage();
+    doc.setFillColor.apply(doc, PRIMARY_RGB);
+    doc.rect(0, 0, pageW, 2.5, 'F');
+    let ly = 14;
 
     const urgRank = function (u) { return u === 'Darurat' ? 0 : (u === 'Segera' ? 1 : (u === 'Biasa' ? 2 : 3)); };
     const pending = rows
@@ -853,18 +907,17 @@
       })
       .slice(0, 15);
 
-    py = drawSectionTitle(doc, 'Daftar Masukan Prioritas', M, py, CW);
+    ly = drawSectionTitle(doc, 'Daftar Masukan Prioritas', M, ly, CW);
 
     if (!pending.length) {
       doc.setFont('helvetica', 'normal');
       doc.setFontSize(8.5);
       doc.setTextColor.apply(doc, MUTED_RGB);
-      doc.text('Seluruh masukan telah ditindaklanjuti.', M, py + 2);
-      py += 10;
+      doc.text('Seluruh masukan telah ditindaklanjuti.', M, ly + 2);
     } else {
       doc.autoTable({
-        startY: py,
-        margin: { left: M, right: M, bottom: 16 },
+        startY: ly,
+        margin: { left: M, right: M, bottom: 15 },
         head: [['Tanggal', 'Lokasi / Program', 'Kategori', 'Rating', 'Status', 'Isi Masukan']],
         body: pending.map(function (r) {
           return [
@@ -873,18 +926,28 @@
             cleanPdfText(r.content) + (r.urgensi ? ('\n(' + cleanPdfText(r.urgensi) + ')') : ''),
             r.ratingPersen + '%\n(' + r.ratingBintang + '/5)',
             cleanPdfText(r.status),
-            truncate(r.kritik, 260)
+            truncate(r.kritik, 175)
           ];
         }),
-        styles: { font: 'helvetica', fontSize: 7.2, cellPadding: 2, textColor: TEXT_RGB, lineColor: BORDER_RGB, lineWidth: 0.15, valign: 'top' },
-        headStyles: { fillColor: PRIMARY_RGB, textColor: 255, fontStyle: 'bold', fontSize: 7.3 },
+        styles: { font: 'helvetica', fontSize: 7.1, cellPadding: 1.9, textColor: TEXT_RGB, lineColor: BORDER_RGB, lineWidth: 0.15, valign: 'top' },
+        headStyles: { fillColor: PRIMARY_RGB, textColor: 255, fontStyle: 'bold', fontSize: 7.3, cellPadding: 2.3, halign: 'center' },
         alternateRowStyles: { fillColor: SOFT_BG_RGB },
         columnStyles: {
-          0: { cellWidth: 22 },
-          1: { cellWidth: 28 },
-          2: { cellWidth: 24 },
+          0: { cellWidth: 21, halign: 'left' },
+          1: { cellWidth: 28, halign: 'left' },
+          2: { cellWidth: 24, halign: 'left' },
           3: { cellWidth: 16, halign: 'center' },
-          4: { cellWidth: 16, halign: 'center' }
+          4: { cellWidth: 16, halign: 'center' },
+          5: { halign: 'left' }
+        },
+        didParseCell: function (data) {
+          if (data.section === 'head' && (data.column.index === 0 || data.column.index === 1 || data.column.index === 2 || data.column.index === 5)) {
+            data.cell.styles.halign = 'left';
+          }
+          if (data.section === 'body' && data.column.index === 4) {
+            data.cell.styles.textColor = statusTextRgb(data.cell.raw);
+            data.cell.styles.fontStyle = 'bold';
+          }
         }
       });
     }
