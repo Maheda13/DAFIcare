@@ -2,6 +2,7 @@
   'use strict';
 
   const API = window.DAFIcareAPI;
+  const Analytics = window.DAFIcareAnalytics;
 
   const state = {
     user: null,
@@ -13,7 +14,12 @@
     activeTab: 'overview',
     activeTicket: null,
     pendingImportRows: [],
-    charts: {}
+    charts: {},
+    kwMode: 'topic',
+    kwSentiment: 'all',
+    kwLimit: 12,
+    kwResult: null,
+    kwSelectedKey: ''
   };
 
   const els = {
@@ -45,6 +51,7 @@
     fDateTo: document.getElementById('fDateTo'),
     fSource: document.getElementById('fSource'),
     btnResetFilters: document.getElementById('btnResetFilters'),
+    btnExportPdf: document.getElementById('btnExportPdf'),
     btnExportExcel: document.getElementById('btnExportExcel'),
     kpiTotal: document.getElementById('kpiTotal'),
     kpiTotalSub: document.getElementById('kpiTotalSub'),
@@ -54,6 +61,20 @@
     kpiPendingSub: document.getElementById('kpiPendingSub'),
     kpiDone: document.getElementById('kpiDone'),
     kpiDoneSub: document.getElementById('kpiDoneSub'),
+    statusProgressBar: document.getElementById('statusProgressBar'),
+    statusProgressLegend: document.getElementById('statusProgressLegend'),
+    kwMetaLine: document.getElementById('kwMetaLine'),
+    kwSentimentSelect: document.getElementById('kwSentimentSelect'),
+    kwLimitSelect: document.getElementById('kwLimitSelect'),
+    kwSentimentSummary: document.getElementById('kwSentimentSummary'),
+    kwChartWrap: document.getElementById('kwChartWrap'),
+    kwEmptyMsg: document.getElementById('kwEmptyMsg'),
+    kwChipsRow: document.getElementById('kwChipsRow'),
+    kwDetailBox: document.getElementById('kwDetailBox'),
+    kwDetailTitle: document.getElementById('kwDetailTitle'),
+    kwDetailMeta: document.getElementById('kwDetailMeta'),
+    kwDetailList: document.getElementById('kwDetailList'),
+    btnKwCloseDetail: document.getElementById('btnKwCloseDetail'),
     priorityList: document.getElementById('priorityList'),
     btnJumpDb: document.getElementById('btnJumpDb'),
     bulkBar: document.getElementById('bulkBar'),
@@ -156,6 +177,9 @@
       setFilterOpen(true);
     }
     els.btnExportExcel.addEventListener('click', exportToExcel);
+    if (els.btnExportPdf) {
+      els.btnExportPdf.addEventListener('click', handleExportPdf);
+    }
 
     els.pageSizeSelect.addEventListener('change', function () {
       state.pageSize = Number(els.pageSizeSelect.value) || 20;
@@ -218,8 +242,41 @@
       if (navigator.clipboard) navigator.clipboard.writeText(link);
       showGlobalAlert('Link Ringkasan Pimpinan disalin: ' + link, 'success');
     });
+    document.querySelectorAll('.kw-mode-btn').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        state.kwMode = btn.dataset.kwMode || 'topic';
+        state.kwSelectedKey = '';
+        document.querySelectorAll('.kw-mode-btn').forEach(function (b) {
+          b.classList.toggle('active', b === btn);
+        });
+        renderKeywordAnalysis();
+      });
+    });
+    if (els.kwSentimentSelect) {
+      els.kwSentimentSelect.addEventListener('change', function () {
+        state.kwSentiment = els.kwSentimentSelect.value || 'all';
+        state.kwSelectedKey = '';
+        renderKeywordAnalysis();
+      });
+    }
+    if (els.kwLimitSelect) {
+      els.kwLimitSelect.addEventListener('change', function () {
+        state.kwLimit = Number(els.kwLimitSelect.value) || 12;
+        renderKeywordAnalysis();
+      });
+    }
+    if (els.btnKwCloseDetail) {
+      els.btnKwCloseDetail.addEventListener('click', function () {
+        state.kwSelectedKey = '';
+        els.kwDetailBox.classList.add('hidden');
+        els.kwChipsRow.querySelectorAll('.kw-chip').forEach(function (c) { c.classList.remove('active'); });
+      });
+    }
     window.addEventListener('daficare-theme-changed', function () {
-      if (state.user) renderCharts();
+      if (state.user) {
+        renderCharts();
+        renderKeywordAnalysis();
+      }
     });
   }
 
@@ -376,6 +433,7 @@
 
       if (dateFrom || dateTo) {
         const t = new Date(r.dateTime).getTime();
+        if (isNaN(t)) return false;
         if (dateFrom && t < dateFrom) return false;
         if (dateTo && t > dateTo) return false;
       }
@@ -391,6 +449,7 @@
 
     els.filterSummaryBadge.textContent = state.filtered.length + ' dari ' + state.responses.length + ' data';
     renderKpis();
+    renderKeywordAnalysis();
     renderCharts();
     renderPriorityList();
     renderTable();
@@ -428,10 +487,12 @@
       els.kpiTotal.textContent = '0';
       els.kpiTotalSub.textContent = 'Tidak ada data sesuai filter';
       els.kpiRating.textContent = '0.0 ★';
-      els.kpiRatingSub.textContent = '0% tingkat kepuasan';
+      els.kpiRatingSub.textContent = '0% kepuasan';
       els.kpiPending.textContent = '0';
+      els.kpiPendingSub.textContent = 'Baru: 0 • Diproses: 0';
       els.kpiDone.textContent = '0';
-      els.kpiDoneSub.textContent = '0% tingkat penyelesaian';
+      els.kpiDoneSub.textContent = '0% selesai';
+      renderStatusStrip(0, 0, 0);
       return;
     }
 
@@ -487,6 +548,215 @@
       (urgentCount ? (' • Mendesak/Segera: ' + urgentCount) : '');
     els.kpiDone.textContent = String(selesai);
     els.kpiDoneSub.textContent = donePct + '% selesai' + (waCount ? (' • Minta WA: ' + waCount) : '');
+    renderStatusStrip(baru, diproses, selesai);
+  }
+
+  function renderStatusStrip(baru, diproses, selesai) {
+    if (!els.statusProgressBar || !els.statusProgressLegend) return;
+    const total = baru + diproses + selesai;
+    const pct = function (n) { return total > 0 ? Math.round((n / total) * 100) : 0; };
+    const pBaru = pct(baru);
+    const pDiproses = pct(diproses);
+    const pSelesai = pct(selesai);
+
+    els.statusProgressBar.innerHTML = total === 0
+      ? ''
+      : ('<div class="status-seg status-seg-baru" style="width:' + pBaru + '%;" title="Baru: ' + baru + ' (' + pBaru + '%)"></div>' +
+         '<div class="status-seg status-seg-diproses" style="width:' + pDiproses + '%;" title="Diproses: ' + diproses + ' (' + pDiproses + '%)"></div>' +
+         '<div class="status-seg status-seg-selesai" style="width:' + pSelesai + '%;" title="Selesai: ' + selesai + ' (' + pSelesai + '%)"></div>');
+
+    els.statusProgressLegend.innerHTML =
+      '<span><i style="background:#2563EB;"></i>Baru: <strong>' + baru + '</strong> (' + pBaru + '%)</span>' +
+      '<span><i style="background:#D97706;"></i>Diproses: <strong>' + diproses + '</strong> (' + pDiproses + '%)</span>' +
+      '<span><i style="background:#059669;"></i>Selesai: <strong>' + selesai + '</strong> (' + pSelesai + '%)</span>';
+  }
+
+  function renderKeywordAnalysis() {
+    if (!Analytics || !els.kwChartWrap) return;
+    const res = Analytics.analyzeKeywords(state.filtered, {
+      mode: state.kwMode,
+      limit: state.kwLimit,
+      sentimentFilter: state.kwSentiment
+    });
+    state.kwResult = res;
+
+    const modeDesc = state.kwMode === 'ngram'
+      ? 'Frasa 2–3 kata murni dari teks asli'
+      : (state.kwMode === 'word' ? 'Kata tunggal bermakna (tanpa kata sambung)' : 'Kluster topik deskriptif ramah baca pimpinan');
+
+    els.kwMetaLine.textContent = modeDesc + ' • Dianalisis: ' + res.analyzedRows + ' dari ' + res.totalRows + ' masukan terfilter';
+
+    const st = res.sentimentTotals;
+    els.kwSentimentSummary.innerHTML =
+      '<span class="badge badge-darurat">Keluhan: ' + st.keluhan + '</span>' +
+      '<span class="badge badge-diproses">Saran: ' + st.saran + '</span>' +
+      (st.campuran ? '<span class="badge badge-segera">Campuran: ' + st.campuran + '</span>' : '') +
+      '<span class="badge badge-selesai">Apresiasi: ' + st.apresiasi + '</span>';
+
+    if (!res.items.length) {
+      if (state.charts.chartKeywords) {
+        state.charts.chartKeywords.destroy();
+        delete state.charts.chartKeywords;
+      }
+      els.kwChartWrap.classList.add('hidden');
+      els.kwEmptyMsg.classList.remove('hidden');
+      els.kwChipsRow.innerHTML = '';
+      els.kwDetailBox.classList.add('hidden');
+      return;
+    }
+
+    els.kwChartWrap.classList.remove('hidden');
+    els.kwEmptyMsg.classList.add('hidden');
+
+    const rowHeight = state.kwMode === 'topic' ? 46 : 34;
+    const dynamicHeight = Math.max(260, res.items.length * rowHeight + 56);
+    els.kwChartWrap.style.height = dynamicHeight + 'px';
+
+    const isDark = document.documentElement.classList.contains('dark');
+    const tickColor = isDark ? '#CBD5E1' : '#334155';
+    const gridColor = isDark ? 'rgba(51, 65, 85, 0.55)' : 'rgba(226, 232, 240, 0.85)';
+
+    const items = res.items;
+    if (typeof Chart !== 'undefined') {
+      upsertChart('chartKeywords', {
+        type: 'bar',
+        data: {
+          labels: items.map(function (it) {
+            return Analytics.wrapChartLabel(it.label, 42);
+          }),
+          datasets: [{
+            label: 'Jumlah Masukan',
+            data: items.map(function (it) { return it.ticketCount; }),
+            backgroundColor: items.map(function (it) { return Analytics.sentimentColor(it.sentiment, isDark); }),
+            borderRadius: 6,
+            maxBarThickness: 26
+          }]
+        },
+        options: {
+          indexAxis: 'y',
+          responsive: true,
+          maintainAspectRatio: false,
+          onClick: function (evt, elements) {
+            if (elements && elements.length > 0) {
+              const idx = elements[0].index;
+              if (items[idx]) openKeywordDetail(items[idx]);
+            }
+          },
+          onHover: function (evt, elements) {
+            if (evt && evt.native && evt.native.target) {
+              evt.native.target.style.cursor = elements && elements.length ? 'pointer' : 'default';
+            }
+          },
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              callbacks: {
+                title: function (ctxs) {
+                  const idx = ctxs[0].dataIndex;
+                  return items[idx] ? items[idx].label : '';
+                },
+                label: function (ctx) {
+                  const it = items[ctx.dataIndex];
+                  return ' ' + it.ticketCount + ' masukan (' + it.percent + '% dari data teranalisis)';
+                },
+                afterLabel: function (ctx) {
+                  const it = items[ctx.dataIndex];
+                  const parts = [' Jenis dominan: ' + it.sentiment];
+                  if (it.avgRatingPct > 0) parts.push(' Rata-rata rating: ' + it.avgRatingPct + '% (' + it.avgRatingStars + '★)');
+                  if (it.occurrenceCount > it.ticketCount) parts.push(' Total penyebutan: ' + it.occurrenceCount + 'x');
+                  parts.push(' Klik untuk lihat kutipan');
+                  return parts;
+                }
+              }
+            }
+          },
+          scales: {
+            x: {
+              beginAtZero: true,
+              ticks: { precision: 0, color: tickColor },
+              grid: { color: gridColor },
+              title: { display: true, text: 'Jumlah Masukan Unik', color: tickColor, font: { size: 11, weight: '600' } }
+            },
+            y: {
+              ticks: { color: tickColor, font: { size: 12, weight: '600' }, autoSkip: false },
+              grid: { display: false }
+            }
+          }
+        }
+      });
+    }
+
+    els.kwChipsRow.innerHTML = '';
+    items.forEach(function (it) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'kw-chip' + (state.kwSelectedKey === it.key ? ' active' : '');
+      btn.dataset.kwKey = it.key;
+      const dotColor = Analytics.sentimentColor(it.sentiment, isDark);
+      btn.innerHTML =
+        '<span class="kw-chip-dot" style="background:' + dotColor + ';"></span>' +
+        '<span>' + escapeHtml(it.label) + '</span>' +
+        '<span class="kw-chip-count">' + it.ticketCount + '</span>';
+      btn.addEventListener('click', function () {
+        openKeywordDetail(it);
+      });
+      els.kwChipsRow.appendChild(btn);
+    });
+
+    if (state.kwSelectedKey) {
+      const stillExists = items.find(function (it) { return it.key === state.kwSelectedKey; });
+      if (stillExists) openKeywordDetail(stillExists);
+      else {
+        state.kwSelectedKey = '';
+        els.kwDetailBox.classList.add('hidden');
+      }
+    }
+  }
+
+  function openKeywordDetail(item) {
+    if (!item || !els.kwDetailBox) return;
+    state.kwSelectedKey = item.key;
+    els.kwChipsRow.querySelectorAll('.kw-chip').forEach(function (c) {
+      c.classList.toggle('active', c.dataset.kwKey === item.key);
+    });
+
+    els.kwDetailTitle.textContent = item.label + ' (' + item.ticketCount + ' masukan)';
+    els.kwDetailMeta.textContent =
+      'Jenis dominan: ' + item.sentiment +
+      ' • Keluhan: ' + (item.sentimentCounts.keluhan || 0) +
+      ', Saran: ' + (item.sentimentCounts.saran || 0) +
+      ', Campuran: ' + (item.sentimentCounts.campuran || 0) +
+      ', Apresiasi: ' + (item.sentimentCounts.apresiasi || 0) +
+      (item.avgRatingPct > 0 ? (' • Rata-rata rating: ' + item.avgRatingPct + '%') : '');
+
+    els.kwDetailList.innerHTML = '';
+    const byId = {};
+    state.filtered.forEach(function (r) { byId[r.id] = r; });
+
+    item.tickets.forEach(function (entry) {
+      const ticket = byId[entry.id];
+      if (!ticket) return;
+      const rowEl = document.createElement('div');
+      rowEl.className = 'kw-detail-item';
+      const highlighted = Analytics.highlightText(entry.snippet || ticket.kritik, entry.matchTerms);
+      rowEl.innerHTML =
+        '<div style="flex:1; min-width:0;">' +
+          '<div class="kw-detail-text">' + highlighted + '</div>' +
+          '<div class="kw-detail-sub">' +
+            formatDateShort(ticket.dateTime) +
+            ' • ' + escapeHtml(ticket.lokasi) + ' • ' + escapeHtml(ticket.program) +
+            ' • Kls ' + escapeHtml(ticket.kelas) + ' • ' + escapeHtml(ticket.content) +
+            ' • ★ ' + ticket.ratingBintang + ' (' + ticket.ratingPersen + '%)' +
+          '</div>' +
+        '</div>' +
+        '<button type="button" class="btn btn-secondary btn-sm">Tindak Lanjut</button>';
+      rowEl.querySelector('button').addEventListener('click', function () {
+        openTicketModal(ticket);
+      });
+      els.kwDetailList.appendChild(rowEl);
+    });
+
+    els.kwDetailBox.classList.remove('hidden');
   }
 
   function renderCharts() {
@@ -624,7 +894,9 @@
     // 4. Rating Distribution Doughnut
     const buckets = [0, 0, 0, 0, 0]; // 1..5 stars
     rows.forEach(function (r) {
-      const s = Math.max(1, Math.min(5, Math.round(Number(r.ratingBintang) || 5)));
+      const rawStar = Number(r.ratingBintang);
+      if (!Number.isFinite(rawStar) || rawStar <= 0) return;
+      const s = Math.max(1, Math.min(5, Math.round(rawStar)));
       buckets[s - 1]++;
     });
     upsertChart('chartRating', {
@@ -762,7 +1034,7 @@
             '<span class="stars-inline" style="font-size:12.5px;">★ ' + r.ratingBintang + ' (' + r.ratingPersen + '%)</span>' +
           '</div>' +
           '<div class="priority-text">' + escapeHtml(truncate(r.kritik, 200)) + '</div>' +
-          '<div class="priority-meta">#' + escapeHtml(r.id) + ' • ' + formatDateId(r.dateTime) + ' • ' + escapeHtml(r.nama || 'Anonim') + '</div>' +
+          '<div class="priority-meta">' + formatDateId(r.dateTime) + ' • ' + escapeHtml(r.nama || 'Anonim') + '</div>' +
         '</div>' +
         '<button type="button" class="btn btn-secondary btn-sm">Tindak Lanjut</button>';
       card.querySelector('button').addEventListener('click', function () {
@@ -797,7 +1069,6 @@
           '<td><input type="checkbox" class="row-check" ' + (checked ? 'checked' : '') + ' /></td>' +
           '<td style="white-space:nowrap;">' +
             '<strong style="display:block;">' + formatDateShort(r.dateTime) + '</strong>' +
-            '<code style="font-size:11.5px; color:var(--text-subtle);">#' + escapeHtml(r.id) + '</code>' +
           '</td>' +
           '<td>' +
             '<strong style="display:block;">' + escapeHtml(r.nama || 'Anonim') + '</strong>' +
@@ -861,7 +1132,7 @@
 
   function openTicketModal(ticket) {
     state.activeTicket = ticket;
-    els.modalTitle.textContent = '#' + ticket.id + ' — ' + ticket.content;
+    els.modalTitle.textContent = ticket.content || 'Masukan Wali Santri';
     const npsText = (ticket.npsScore !== null && ticket.npsScore !== undefined && ticket.npsScore !== '')
       ? (' • NPS ' + ticket.npsScore + '/10')
       : '';
@@ -881,8 +1152,7 @@
       const cleanWa = String(ticket.noWhatsapp).replace(/\D+/g, '');
       const waMsg = encodeURIComponent(
         'Assalamu\'alaikum Bapak/Ibu' + (ticket.nama ? ' ' + ticket.nama : '') +
-        ', kami dari tim pengelola SMP DAFI menindaklanjuti masukan DAFIcare #' + ticket.id +
-        ' terkait ' + ticket.content + '.'
+        ', kami dari tim pengelola SMP DAFI menindaklanjuti masukan DAFIcare terkait ' + ticket.content + '.'
       );
       els.modalWaBtn.href = 'https://wa.me/' + cleanWa + '?text=' + waMsg;
       els.modalWaBtn.classList.remove('hidden');
@@ -945,7 +1215,7 @@
 
   async function deleteActiveTicket() {
     if (!state.activeTicket) return;
-    if (!window.confirm('Yakin ingin menghapus tiket #' + state.activeTicket.id + ' secara permanen?')) {
+    if (!window.confirm('Yakin ingin menghapus masukan "' + (state.activeTicket.content || '-') + '" (' + formatDateShort(state.activeTicket.dateTime) + ') secara permanen?')) {
       return;
     }
     try {
@@ -1057,11 +1327,50 @@
     }
   }
 
+  async function handleExportPdf() {
+    const Pdf = window.DAFIcarePdfReport;
+    if (!Pdf) {
+      showGlobalAlert('Modul laporan PDF belum termuat.', 'danger');
+      return;
+    }
+    if (!state.filtered.length) {
+      showGlobalAlert('Tidak ada data sesuai filter untuk diunduh sebagai PDF.', 'warn');
+      return;
+    }
+
+    els.btnExportPdf.disabled = true;
+    const origText = els.btnExportPdf.textContent;
+    els.btnExportPdf.textContent = '⏳ Membuat PDF...';
+
+    try {
+      const res = await Pdf.downloadSummaryPdf({
+        title: 'Laporan Ringkasan Eksekutif',
+        filenamePrefix: 'DAFIcare_Laporan_Ringkasan',
+        responses: state.responses,
+        filtered: state.filtered,
+        filterLabel: buildActiveFilterLabel(),
+        kwMode: state.kwMode,
+        kwSentiment: state.kwSentiment,
+        kwLimit: state.kwLimit,
+        aiSummary: state.lastAiResult
+      });
+      showGlobalAlert('PDF berhasil diunduh: ' + res.filename + ' (' + res.pages + ' halaman).', 'success');
+    } catch (err) {
+      showGlobalAlert(err.message || 'Gagal membuat laporan PDF.', 'danger');
+    } finally {
+      els.btnExportPdf.disabled = false;
+      els.btnExportPdf.textContent = origText;
+    }
+  }
+
   function exportToExcel() {
     if (typeof XLSX === 'undefined') {
       showGlobalAlert('Library Excel belum termuat.', 'danger');
       return;
     }
+    const wb = XLSX.utils.book_new();
+
+    // Sheet 1: Data mentah terfilter
     const exportRows = state.filtered.map(function (r) {
       return {
         ID: r.id,
@@ -1072,6 +1381,7 @@
         Lokasi: r.lokasi,
         Kategori: r.content,
         Urgensi: r.urgensi,
+        Sentimen_Teks: Analytics ? Analytics.classifySentiment(r.kritik, r.ratingPersen) : '',
         Kritik_Saran: r.kritik,
         Rating_Bintang: r.ratingBintang,
         Rating_Persen: r.ratingPersen,
@@ -1084,10 +1394,100 @@
         Sumber: r.source
       };
     });
+    const wsData = XLSX.utils.json_to_sheet(exportRows);
+    XLSX.utils.book_append_sheet(wb, wsData, 'DAFIcare_Data');
 
-    const ws = XLSX.utils.json_to_sheet(exportRows);
-    const wb = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(wb, ws, 'DAFIcare_Data');
+    // Sheet 2: Ringkasan Statistik
+    if (Analytics) {
+      const st = Analytics.computeStatsSummary(state.filtered);
+      const summaryRows = [
+        { Bagian: 'Ringkasan', Metrik: 'Filter Aktif', Nilai: buildActiveFilterLabel() },
+        { Bagian: 'Ringkasan', Metrik: 'Total Masukan', Nilai: st.total },
+        { Bagian: 'Ringkasan', Metrik: 'Rata-rata Rating (Bintang)', Nilai: st.avgStars },
+        { Bagian: 'Ringkasan', Metrik: 'Rata-rata Kepuasan (%)', Nilai: st.avgPct },
+        { Bagian: 'Ringkasan', Metrik: 'Skor NPS', Nilai: st.npsScore !== null ? st.npsScore : '-' },
+        { Bagian: 'Ringkasan', Metrik: 'Minta Dihubungi WA', Nilai: st.waCount }
+      ];
+      Object.keys(st.byStatus).forEach(function (k) {
+        summaryRows.push({ Bagian: 'Status', Metrik: k, Nilai: st.byStatus[k] });
+      });
+      Object.keys(st.byUrgency).forEach(function (k) {
+        summaryRows.push({ Bagian: 'Urgensi', Metrik: k, Nilai: st.byUrgency[k] });
+      });
+      Object.keys(st.byCategory).sort(function (a, b) { return st.byCategory[b].count - st.byCategory[a].count; }).forEach(function (k) {
+        const c = st.byCategory[k];
+        summaryRows.push({ Bagian: 'Kategori', Metrik: k, Nilai: c.count, Rata_Kepuasan_Persen: Math.round(c.pctSum / c.count) });
+      });
+      Object.keys(st.byLokasi).sort(function (a, b) { return st.byLokasi[b].count - st.byLokasi[a].count; }).forEach(function (k) {
+        const l = st.byLokasi[k];
+        summaryRows.push({ Bagian: 'Lokasi', Metrik: k, Nilai: l.count, Rata_Kepuasan_Persen: Math.round(l.pctSum / l.count) });
+      });
+      Object.keys(st.byProgram).sort(function (a, b) { return st.byProgram[b].count - st.byProgram[a].count; }).forEach(function (k) {
+        const p = st.byProgram[k];
+        summaryRows.push({ Bagian: 'Program', Metrik: k, Nilai: p.count, Rata_Kepuasan_Persen: Math.round(p.pctSum / p.count) });
+      });
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(summaryRows), 'Ringkasan_Statistik');
+
+      // Sheet 3: Keyword & Frasa Populer (Topik + Frasa 2-3 Kata)
+      const kwTopics = Analytics.analyzeKeywords(state.filtered, { mode: 'topic', limit: 25, sentimentFilter: 'all' });
+      const kwNgrams = Analytics.analyzeKeywords(state.filtered, { mode: 'ngram', limit: 25, sentimentFilter: 'all' });
+      const kwRows = [];
+      kwTopics.items.forEach(function (it) {
+        kwRows.push({
+          Mode: 'Frasa & Topik',
+          Keyword_Frasa: it.label,
+          Jumlah_Tiket: it.ticketCount,
+          Persen_Masukan: it.percent,
+          Total_Penyebutan: it.occurrenceCount,
+          Sentimen_Dominan: it.sentiment,
+          Rata_Rating_Persen: it.avgRatingPct
+        });
+      });
+      kwNgrams.items.forEach(function (it) {
+        kwRows.push({
+          Mode: 'Frasa 2-3 Kata',
+          Keyword_Frasa: it.label,
+          Jumlah_Tiket: it.ticketCount,
+          Persen_Masukan: it.percent,
+          Total_Penyebutan: it.occurrenceCount,
+          Sentimen_Dominan: it.sentiment,
+          Rata_Rating_Persen: it.avgRatingPct
+        });
+      });
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(kwRows), 'Keyword_Populer');
+    }
+
+    // Sheet 4: Hasil Rangkuman AI (jika sudah pernah dijalankan)
+    if (state.lastAiResult && state.lastAiResult.summary) {
+      const s = state.lastAiResult.summary;
+      const aiRows = [
+        { Bagian: 'Info', Judul: 'Filter Analisis', Isi: state.lastAiResult.filterLabel || '-', Jumlah: state.lastAiResult.analyzedCount || 0 },
+        { Bagian: 'Ringkasan Eksekutif', Judul: 'Ringkasan', Isi: s.ringkasanEksekutif || '-', Jumlah: '' }
+      ];
+      (s.klusterTopik || []).forEach(function (c) {
+        aiRows.push({
+          Bagian: 'Kluster Topik',
+          Judul: c.topik || '-',
+          Isi: (c.ringkasan || '') + (c.rekomendasiAksi ? (' | Rekomendasi: ' + c.rekomendasiAksi) : ''),
+          Jumlah: c.jumlah || 0,
+          Sentimen: c.sentimen || ''
+        });
+      });
+      (s.keywordPopuler || []).forEach(function (kw) {
+        aiRows.push({
+          Bagian: 'Keyword AI',
+          Judul: kw.keyword || '-',
+          Isi: '',
+          Jumlah: kw.jumlah || 0,
+          Sentimen: kw.sentimen || ''
+        });
+      });
+      (s.prioritasTindakLanjut || []).forEach(function (p, idx) {
+        aiRows.push({ Bagian: 'Prioritas Tindak Lanjut', Judul: 'Prioritas ' + (idx + 1), Isi: p, Jumlah: '' });
+      });
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(aiRows), 'Rangkuman_AI');
+    }
+
     const stamp = new Date().toISOString().slice(0, 10);
     XLSX.writeFile(wb, 'DAFIcare_Laporan_' + stamp + '.xlsx');
   }
@@ -1234,12 +1634,19 @@
 
   function buildActiveFilterLabel() {
     const parts = [];
+    if (els.fSearch.value.trim()) parts.push('Cari: "' + els.fSearch.value.trim() + '"');
     if (els.fLokasi.value) parts.push('Lokasi: ' + els.fLokasi.value);
     if (els.fProgram.value) parts.push('Program: ' + els.fProgram.value);
     if (els.fKelas.value) parts.push('Kelas: ' + els.fKelas.value);
     if (els.fKategori.value) parts.push('Kategori: ' + els.fKategori.value);
     if (els.fStatus.value) parts.push('Status: ' + els.fStatus.value);
     if (els.fUrgensi.value) parts.push('Urgensi: ' + els.fUrgensi.value);
+    if (els.fFollowup.value) parts.push('WA: ' + els.fFollowup.value);
+    if (els.fRating.value) parts.push('Rating: ' + els.fRating.options[els.fRating.selectedIndex].text);
+    if (els.fDateFrom.value || els.fDateTo.value) {
+      parts.push('Tanggal: ' + (els.fDateFrom.value || '…') + ' s.d. ' + (els.fDateTo.value || '…'));
+    }
+    if (els.fSource.value) parts.push('Sumber: ' + els.fSource.value);
     return parts.length ? parts.join(' • ') : 'Semua data';
   }
 
@@ -1253,7 +1660,7 @@
     els.btnRunAiSummary.textContent = '⏳ Menganalisis AI...';
     els.aiSummaryBody.innerHTML =
       '<div style="font-size:13.5px; color:var(--text-muted); padding:8px 0;">Sedang merangkum ' +
-      Math.min(250, state.filtered.length) + ' masukan wali santri menggunakan Gemini AI...</div>';
+      Math.min(300, state.filtered.length) + ' masukan wali santri menggunakan Gemini AI...</div>';
 
     try {
       const ids = state.filtered.map(function (r) { return r.id; });
@@ -1287,6 +1694,7 @@
     state.lastAiResult = result;
     const sum = result.summary || {};
     const clusters = Array.isArray(sum.klusterTopik) ? sum.klusterTopik : [];
+    const aiKeywords = Array.isArray(sum.keywordPopuler) ? sum.keywordPopuler : [];
     const positives = Array.isArray(sum.sorotanPositif) ? sum.sorotanPositif : [];
     const priorities = Array.isArray(sum.prioritasTindakLanjut) ? sum.prioritasTindakLanjut : [];
 
@@ -1299,13 +1707,23 @@
       '<div class="ai-exec-box"><strong>Ringkasan Eksekutif:</strong><br/>' +
       escapeHtml(sum.ringkasanEksekutif || '-') + '</div>';
 
+    if (aiKeywords.length) {
+      html += '<div class="ai-kw-strip"><span class="ai-kw-label">Keyword Populer AI:</span>';
+      aiKeywords.forEach(function (kw) {
+        html += '<span class="kw-chip" style="cursor:default;">' +
+          escapeHtml(kw.keyword || '-') +
+          ' <span class="kw-chip-count">' + (kw.jumlah || 0) + '</span></span>';
+      });
+      html += '</div>';
+    }
+
     if (clusters.length) {
       html += '<div class="ai-clusters-grid">';
       clusters.forEach(function (c) {
         const ids = Array.isArray(c.contohId) ? c.contohId : [];
-        const chipsHtml = ids.map(function (id) {
+        const chipsHtml = ids.map(function (id, idx) {
           const clean = String(id).replace(/^#/, '').trim();
-          return '<button type="button" class="ai-id-chip" data-ticket-id="' + escapeHtml(clean) + '">#' + escapeHtml(clean) + '</button>';
+          return '<button type="button" class="ai-id-chip" data-ticket-id="' + escapeHtml(clean) + '">Contoh ' + (idx + 1) + '</button>';
         }).join('');
 
         html +=
@@ -1338,7 +1756,7 @@
         const tid = btn.dataset.ticketId;
         const found = state.responses.find(function (r) { return r.id === tid; });
         if (found) openTicketModal(found);
-        else showGlobalAlert('Tiket #' + tid + ' tidak ditemukan di daftar saat ini.', 'warn');
+        else showGlobalAlert('Masukan contoh tersebut tidak ditemukan di daftar saat ini.', 'warn');
       });
     });
   }
@@ -1362,6 +1780,10 @@
       lines.push('   - Temuan: ' + (c.ringkasan || '-'));
       if (c.rekomendasiAksi) lines.push('   - Aksi: ' + c.rekomendasiAksi);
     });
+    if ((s.keywordPopuler || []).length) {
+      lines.push('', '*Keyword Populer AI:*');
+      lines.push(s.keywordPopuler.map(function (k) { return '- ' + k.keyword + ' (' + (k.jumlah || 0) + ')'; }).join('\n'));
+    }
     if ((s.prioritasTindakLanjut || []).length) {
       lines.push('', '*Prioritas Tindak Lanjut:*');
       s.prioritasTindakLanjut.forEach(function (p) { lines.push('- ' + p); });
