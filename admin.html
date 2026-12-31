@@ -21,6 +21,8 @@
   <link rel="stylesheet" href="css/admin.css" />
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.2/dist/jspdf.plugin.autotable.min.js"></script>
 </head>
 <body>
   <div class="ambient-blob-1"></div>
@@ -115,6 +117,7 @@
           <div class="filter-actions">
             <button type="button" class="btn btn-secondary btn-sm" id="btnToggleFilters" aria-expanded="false">🔍 Tampilkan Filter ▾</button>
             <button type="button" class="btn btn-secondary btn-sm" id="btnResetFilters">Reset</button>
+            <button type="button" class="btn btn-secondary btn-sm" id="btnExportPdf">📄 Download PDF</button>
             <button type="button" class="btn btn-primary btn-sm" id="btnExportExcel">⬇ Export Excel (.xlsx)</button>
           </div>
         </div>
@@ -197,6 +200,76 @@
           </div>
         </div>
 
+        <!-- STATUS PENANGANAN STRIP -->
+        <div class="panel status-strip-panel">
+          <div class="status-strip-head">
+            <span class="status-strip-title">Status Penanganan Masukan</span>
+            <div id="statusProgressLegend" class="status-strip-legend"></div>
+          </div>
+          <div id="statusProgressBar" class="status-progress-bar" role="img" aria-label="Proporsi status penanganan"></div>
+        </div>
+
+        <!-- KEYWORD & PHRASE ANALYTICS (OTOMATIS) -->
+        <div class="panel kw-panel" id="keywordPanel">
+          <div class="panel-header kw-header">
+            <div>
+              <h3 class="panel-title">🔎 Topik Kluster &amp; Kata Kunci Keluhan/Saran Terbanyak (Otomatis)</h3>
+              <div id="kwMetaLine" class="kw-meta">
+                Mengelompokkan otomatis masukan wali santri ke dalam topik kluster yang mudah dibaca tanpa perlu API AI.
+              </div>
+            </div>
+            <div class="kw-controls">
+              <div class="kw-mode-tabs" role="tablist" aria-label="Mode analisis topik">
+                <button type="button" class="kw-mode-btn active" data-kw-mode="topic">Topik Kluster</button>
+                <button type="button" class="kw-mode-btn" data-kw-mode="ngram">Frasa Asli (2–3 Kata)</button>
+                <button type="button" class="kw-mode-btn" data-kw-mode="word">Kata Tunggal</button>
+              </div>
+              <select id="kwSentimentSelect" class="select kw-select" aria-label="Filter jenis sentimen">
+                <option value="all">Semua Jenis</option>
+                <option value="actionable">Keluhan &amp; Saran</option>
+                <option value="keluhan">Khusus Keluhan</option>
+                <option value="apresiasi">Apresiasi</option>
+              </select>
+              <select id="kwLimitSelect" class="select kw-select" aria-label="Jumlah kata kunci ditampilkan">
+                <option value="10">Top 10</option>
+                <option value="12" selected>Top 12</option>
+                <option value="20">Top 20</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="kw-legend-row">
+            <div id="kwSentimentSummary" class="kw-sent-summary"></div>
+            <div class="kw-color-legend">
+              <span><i style="background:#DC2626;"></i>Keluhan</span>
+              <span><i style="background:#EA580C;"></i>Campuran</span>
+              <span><i style="background:#D97706;"></i>Saran</span>
+              <span><i style="background:#059669;"></i>Apresiasi</span>
+            </div>
+          </div>
+
+          <div id="kwChartWrap" class="kw-chart-wrap">
+            <canvas id="chartKeywords"></canvas>
+          </div>
+          <div id="kwEmptyMsg" class="kw-empty hidden">
+            Tidak ada kata kunci berulang pada filter saat ini. Coba ubah mode atau perluas filter data.
+          </div>
+
+          <div class="kw-chips-hint">Klik batang grafik atau label di bawah untuk membaca kutipan keluhan/saran terkait:</div>
+          <div id="kwChipsRow" class="kw-chips-row"></div>
+
+          <div id="kwDetailBox" class="kw-detail-box hidden">
+            <div class="kw-detail-head">
+              <div>
+                <strong id="kwDetailTitle">-</strong>
+                <div id="kwDetailMeta" class="kw-detail-meta">-</div>
+              </div>
+              <button type="button" class="btn btn-secondary btn-sm" id="btnKwCloseDetail">✕ Tutup</button>
+            </div>
+            <div id="kwDetailList" class="kw-detail-list"></div>
+          </div>
+        </div>
+
         <div class="charts-grid">
           <div class="chart-card">
             <h3>Distribusi Kategori Masukan &amp; Rata-rata Kepuasan</h3>
@@ -211,7 +284,7 @@
             <div class="chart-wrap"><canvas id="chartLokasiProgram"></canvas></div>
           </div>
           <div class="chart-card">
-            <h3>Sebaran Penilaian (Rating) &amp; Status Penanganan</h3>
+            <h3>Sebaran Penilaian (Rating)</h3>
             <div class="chart-wrap"><canvas id="chartRating"></canvas></div>
           </div>
           <div class="chart-card">
@@ -284,7 +357,7 @@
               <thead>
                 <tr>
                   <th style="width:40px;"><input type="checkbox" id="checkAllRows" /></th>
-                  <th style="min-width:120px;">Tanggal &amp; ID</th>
+                  <th style="min-width:110px;">Tanggal</th>
                   <th style="min-width:170px;">Santri / Lokasi</th>
                   <th style="min-width:130px;">Kategori</th>
                   <th>Kritik / Saran</th>
@@ -313,7 +386,7 @@
           <div class="panel">
             <h3 class="panel-title" style="margin-bottom:8px;">Import Data Lama AppSheet (.xlsx)</h3>
             <p style="font-size:13.5px; color:var(--text-muted); line-height:1.55; margin-top:0;">
-              Unggah file <code>Keluhan Wali Santri.xlsx</code> (sheet <code>Form Data 1</code>) untuk memigrasikan data lama ke Google Sheets. Sistem otomatis menormalisasi label (<code>Billingual → Bilingual</code>, <code>VIII (SMP) → VIII</code>, konversi rating ke bintang &amp; persen) dan melewati ID yang sudah ada.
+              Unggah file <code>Keluhan Wali Santri.xlsx</code> (sheet <code>Form Data</code> atau <code>Form Data 1</code>) untuk memigrasikan data lama ke Google Sheets. Sistem otomatis menormalisasi label (<code>Billingual → Bilingual</code>, <code>VIII (SMP) → VIII</code>, konversi rating ke bintang &amp; persen) dan melewati ID yang sudah ada.
             </p>
             <div class="form-field">
               <input type="file" id="importExcelInput" accept=".xlsx,.xls" class="input" style="height:auto; padding:8px;" />
@@ -445,7 +518,7 @@
       <div class="modal-head">
         <div>
           <span style="font-size:12px; font-weight:700; color:var(--text-subtle);">DETAIL TIKET</span>
-          <h3 id="modalTitle" style="margin:2px 0 0; font-size:18px;">#--------</h3>
+          <h3 id="modalTitle" style="margin:2px 0 0; font-size:18px;">Masukan Wali Santri</h3>
         </div>
         <button type="button" class="btn btn-secondary btn-sm" id="btnCloseModal">✕ Tutup</button>
       </div>
@@ -496,6 +569,8 @@
   </script>
   <script src="js/config.js"></script>
   <script src="js/api.js"></script>
+  <script src="js/analytics.js"></script>
+  <script src="js/pdf-report.js"></script>
   <script src="js/admin.js"></script>
 </body>
 </html>

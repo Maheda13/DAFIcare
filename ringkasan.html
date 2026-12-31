@@ -20,6 +20,8 @@
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@400;500;600;700&family=Quicksand:wght@600;700;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="css/admin.css" />
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.2/dist/jspdf.plugin.autotable.min.js"></script>
 </head>
 <body>
   <div class="ambient-blob-1"></div>
@@ -94,6 +96,7 @@
 
         <div class="nav-right">
           <span class="user-pill">🔒 Mode Baca Saja</span>
+          <button type="button" class="btn btn-primary btn-sm" id="btnDownloadPdf">📄 Download PDF</button>
           <button type="button" class="btn btn-secondary btn-sm" id="btnRefresh">↻ Muat Ulang</button>
           <button type="button" class="theme-toggle-btn" data-theme-toggle title="Beralih Mode Gelap/Terang" aria-label="Toggle Theme">
             <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"></path></svg>
@@ -121,7 +124,7 @@
         </div>
         <div id="filterBody" class="filter-body hidden">
           <div class="filters-grid">
-            <input type="search" id="fSearch" class="input" placeholder="Cari kata kunci isi masukan, ID, atau catatan..." />
+            <input type="search" id="fSearch" class="input" placeholder="Cari kata kunci isi masukan atau catatan..." />
             <select id="fLokasi" class="select"><option value="">Semua Lokasi</option></select>
             <select id="fProgram" class="select"><option value="">Semua Program</option></select>
             <select id="fKelas" class="select"><option value="">Semua Kelas</option></select>
@@ -179,6 +182,76 @@
             <div class="kpi-label">Selesai Ditangani</div>
             <div class="kpi-value" id="kpiDone" style="color:var(--green);">0</div>
             <div class="kpi-sub" id="kpiDoneSub">0% tingkat penyelesaian</div>
+          </div>
+        </div>
+
+        <!-- STATUS PENANGANAN STRIP -->
+        <div class="panel status-strip-panel">
+          <div class="status-strip-head">
+            <span class="status-strip-title">Status Penanganan Masukan</span>
+            <div id="statusProgressLegend" class="status-strip-legend"></div>
+          </div>
+          <div id="statusProgressBar" class="status-progress-bar" role="img" aria-label="Proporsi status penanganan"></div>
+        </div>
+
+        <!-- KEYWORD & PHRASE ANALYTICS (OTOMATIS) -->
+        <div class="panel kw-panel" id="keywordPanel">
+          <div class="panel-header kw-header">
+            <div>
+              <h3 class="panel-title">🔎 Topik Kluster &amp; Kata Kunci Keluhan/Saran Terbanyak (Otomatis)</h3>
+              <div id="kwMetaLine" class="kw-meta">
+                Mengelompokkan otomatis masukan wali santri ke dalam topik kluster yang mudah dibaca sesuai filter aktif.
+              </div>
+            </div>
+            <div class="kw-controls">
+              <div class="kw-mode-tabs" role="tablist" aria-label="Mode analisis topik">
+                <button type="button" class="kw-mode-btn active" data-kw-mode="topic">Topik Kluster</button>
+                <button type="button" class="kw-mode-btn" data-kw-mode="ngram">Frasa Asli (2–3 Kata)</button>
+                <button type="button" class="kw-mode-btn" data-kw-mode="word">Kata Tunggal</button>
+              </div>
+              <select id="kwSentimentSelect" class="select kw-select" aria-label="Filter jenis sentimen">
+                <option value="all">Semua Jenis</option>
+                <option value="actionable">Keluhan &amp; Saran</option>
+                <option value="keluhan">Khusus Keluhan</option>
+                <option value="apresiasi">Apresiasi</option>
+              </select>
+              <select id="kwLimitSelect" class="select kw-select" aria-label="Jumlah kata kunci ditampilkan">
+                <option value="10">Top 10</option>
+                <option value="12" selected>Top 12</option>
+                <option value="20">Top 20</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="kw-legend-row">
+            <div id="kwSentimentSummary" class="kw-sent-summary"></div>
+            <div class="kw-color-legend">
+              <span><i style="background:#DC2626;"></i>Keluhan</span>
+              <span><i style="background:#EA580C;"></i>Campuran</span>
+              <span><i style="background:#D97706;"></i>Saran</span>
+              <span><i style="background:#059669;"></i>Apresiasi</span>
+            </div>
+          </div>
+
+          <div id="kwChartWrap" class="kw-chart-wrap">
+            <canvas id="chartKeywords"></canvas>
+          </div>
+          <div id="kwEmptyMsg" class="kw-empty hidden">
+            Tidak ada kata kunci berulang pada filter saat ini. Coba ubah mode atau perluas filter data.
+          </div>
+
+          <div class="kw-chips-hint">Klik batang grafik atau label di bawah untuk membaca kutipan keluhan/saran terkait:</div>
+          <div id="kwChipsRow" class="kw-chips-row"></div>
+
+          <div id="kwDetailBox" class="kw-detail-box hidden">
+            <div class="kw-detail-head">
+              <div>
+                <strong id="kwDetailTitle">-</strong>
+                <div id="kwDetailMeta" class="kw-detail-meta">-</div>
+              </div>
+              <button type="button" class="btn btn-secondary btn-sm" id="btnKwCloseDetail">✕ Tutup</button>
+            </div>
+            <div id="kwDetailList" class="kw-detail-list"></div>
           </div>
         </div>
 
@@ -255,7 +328,7 @@
             <table>
               <thead>
                 <tr>
-                  <th style="min-width:120px;">Tanggal &amp; ID</th>
+                  <th style="min-width:110px;">Tanggal</th>
                   <th style="min-width:170px;">Santri / Lokasi</th>
                   <th style="min-width:130px;">Kategori</th>
                   <th>Kritik / Saran</th>
@@ -286,7 +359,7 @@
       <div class="modal-head">
         <div>
           <span style="font-size:12px; font-weight:700; color:var(--text-subtle);">DETAIL MASUKAN (BACA SAJA)</span>
-          <h3 id="modalTitle" style="margin:2px 0 0; font-size:18px;">#--------</h3>
+          <h3 id="modalTitle" style="margin:2px 0 0; font-size:18px;">Masukan Wali Santri</h3>
         </div>
         <button type="button" class="btn btn-secondary btn-sm" id="btnCloseModal">✕ Tutup</button>
       </div>
@@ -322,6 +395,8 @@
   </script>
   <script src="js/config.js"></script>
   <script src="js/api.js"></script>
+  <script src="js/analytics.js"></script>
+  <script src="js/pdf-report.js"></script>
   <script src="js/ringkasan.js"></script>
 </body>
 </html>
